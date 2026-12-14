@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  
+  <title>Android 开发者从 0 学 Agent（一）：零框架手写最小 ReAct Agent | Vincent&#39;s Notebook</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="description" content="作为一名 Android 开发者，最近决定系统性地从 0 开始学习 AI Agent（智能体） 开发。 很多人一开始容易被各种重型框架（LangChain、CrewAI 等）吓到，其实用 Android 开发的视角拆解后，Agent 并没有想象中神秘。本系列将分课记录我从零开始、不依赖任何框架手写 Agent 的全过程。 第一课的目标非常明确：彻底理解底层机制，用纯 Python + Gemini">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Android 开发者从 0 学 Agent（一）：零框架手写最小 ReAct Agent">
+<meta property="og:url" content="https://asker517.github.io/2026/12/02/agent-lesson-01-minimal-react-agent/index.html">
+<meta property="og:site_name" content="Vincent&#39;s Notebook">
+<meta property="og:description" content="作为一名 Android 开发者，最近决定系统性地从 0 开始学习 AI Agent（智能体） 开发。 很多人一开始容易被各种重型框架（LangChain、CrewAI 等）吓到，其实用 Android 开发的视角拆解后，Agent 并没有想象中神秘。本系列将分课记录我从零开始、不依赖任何框架手写 Agent 的全过程。 第一课的目标非常明确：彻底理解底层机制，用纯 Python + Gemini">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-02T13:40:00.000Z">
+<meta property="article:modified_time" content="2026-12-14T10:07:39.750Z">
+<meta property="article:author" content="Vincent Zuo">
+<meta property="article:tag" content="AI">
+<meta property="article:tag" content="Agent">
+<meta property="article:tag" content="Android">
+<meta property="article:tag" content="Gemini">
+<meta property="article:tag" content="Python">
+<meta name="twitter:card" content="summary">
+  
+  
+    <link rel="icon" href="/img/favicon.png">
+  
+  
+ <link href="https://fonts.loli.net/css?family=Open+Sans:400italic,400,600&display=swap" rel="stylesheet" type="text/css">
+ <link href="https://fonts.loli.net/css?family=Source+Code+Pro&display=swap" rel="stylesheet" type="text/css">
+
+
+  
+<link rel="stylesheet" href="/css/style.css">
+
+  
+<link rel="stylesheet" href="/font-awesome/css/font-awesome.min.css">
+
+  
+
+  
+
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body>
+  <div id="container">
+    <header id="header">
+  <div id="header-main" class="header-inner">
+    <div class="outer">
+      <a href="/" id="logo"><i class="logo" style="background-image: url(/img/logo.png)"></i><span class="site-title">Vincent&#39;s Notebook</span></a>
+      <nav id="main-nav">
+        
+          <a class="main-nav-link" href="/.">Home</a>
+        
+          <a class="main-nav-link" href="/archives">Archives</a>
+        
+          <a class="main-nav-link" href="/categories">Categories</a>
+        
+          <a class="main-nav-link" href="/tags">Tags</a>
+        
+          <a class="main-nav-link" href="/about">About</a>
+        
+      </nav>
+      
+        <nav id="sub-nav">
+          <div class="profile" id="profile-nav">
+            <a id="profile-anchor" href="javascript:;"><img class="avatar" src="/img/avatar.png"><i class="fa fa-caret-down"></i></a>
+          </div>
+        </nav>
+      
+      <div id="search-form-wrap">
+        <form action="//google.com/search" method="get" accept-charset="UTF-8" class="search-form"><input type="search" name="q" class="search-form-input" placeholder="Search"><button type="submit" class="search-form-submit"> </button><input type="hidden" name="sitesearch" value="https://asker517.github.io"></form>
+      </div>
+    </div>
+  </div>
+  <div id="main-nav-mobile" class="header-sub header-inner">
+    <table class="menu outer">
+      <tr>
+        
+          <td><a class="main-nav-link" href="/.">Home</a></td>
+        
+          <td><a class="main-nav-link" href="/archives">Archives</a></td>
+        
+          <td><a class="main-nav-link" href="/categories">Categories</a></td>
+        
+          <td><a class="main-nav-link" href="/tags">Tags</a></td>
+        
+          <td><a class="main-nav-link" href="/about">About</a></td>
+        
+        <td>
+          <form action="//google.com/search" method="get" accept-charset="UTF-8" class="search-form"><input type="search" name="q" class="search-form-input" placeholder="Search"><input type="hidden" name="sitesearch" value="https://asker517.github.io"></form>
+        </td>
+      </tr>
+    </table>
+  </div>
+</header>
+
+    <div class="outer">
+      
+        <aside id="profile">
+  <div class="inner profile-inner">
+    <div class="base-info profile-block">
+      <img id="avatar" src="/img/avatar.png">
+      <h2 id="name">Vincent Zuo</h2>
+      <h3 id="title">Android Developer , Love Simple , Love Life &amp; Love My Girl Friend.</h3>
+      <span id="location"><i class="fa fa-map-marker"></i>Xi&#39;an, China</span>
+      <a id="follow" target="_blank" rel="noopener" href="https://github.com/asker517/">关注我</a>
+    </div>
+    <div class="article-info profile-block">
+      <div class="article-info-block">
+        11
+        <span>文章</span>
+      </div>
+      <div class="article-info-block">
+        17
+        <span>标签</span>
+      </div>
+    </div>
+    
+    <div class="contact-info profile-block">
+      <table class="contact-list">
+        <tr>
+          
+          <td><a href="https://github.com/asker517" target="_blank" title="github"><i class="fa fa-github"></i></a></td>
+          
+          <td><a href="http://weibo.com/asker517" target="_blank" title="weibo"><i class="fa fa-weibo"></i></a></td>
+          
+          <td><a href="http://wpa.qq.com/msgrd?v=3&uin=6781219&site=qq&menu=yes" target="_blank" title="qq"><i class="fa fa-qq"></i></a></td>
+          
+          <td><a href="https://twitter.com/AskerZuo" target="_blank" title="twitter"><i class="fa fa-twitter"></i></a></td>
+          
+        </tr>
+      </table>
+    </div>
+    
+    
+  </div>
+</aside>
+
+      
+      <section id="main"><article id="post-agent-lesson-01-minimal-react-agent" class="article article-type-post" itemscope itemprop="blogPost">
+  <div class="article-inner">
+    
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 class="article-title" itemprop="name">
+      Android 开发者从 0 学 Agent（一）：零框架手写最小 ReAct Agent
+    </h1>
+  
+
+        <div class="article-meta">
+          
+  <div class="article-date">
+    <i class="fa fa-calendar"></i>
+    <a href="/2026/12/02/agent-lesson-01-minimal-react-agent/">
+      <time datetime="2026-12-02T13:40:00.000Z" itemprop="datePublished">2026-12-02</time>
+    </a>
+  </div>
+
+
+          
+  <div class="article-category">
+  	<i class="fa fa-folder"></i>
+    <a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a>
+  </div>
+
+        </div>
+      </header>
+    
+    <div class="article-entry" itemprop="articleBody">
+      
+                
+        <p>作为一名 Android 开发者，最近决定系统性地从 0 开始学习 <strong>AI Agent（智能体）</strong> 开发。</p>
+<p>很多人一开始容易被各种重型框架（LangChain、CrewAI 等）吓到，其实用 Android 开发的视角拆解后，Agent 并没有想象中神秘。本系列将分课记录我从零开始、<strong>不依赖任何框架</strong>手写 Agent 的全过程。</p>
+<p>第一课的目标非常明确：<strong>彻底理解底层机制，用纯 Python + Gemini SDK 手写出第一个能自主调用工具的最小 ReAct Agent。</strong></p>
+<span id="more"></span>
+
+<h2 id="一、用-Android-视角看懂-Agent-的核心本质"><a href="#一、用-Android-视角看懂-Agent-的核心本质" class="headerlink" title="一、用 Android 视角看懂 Agent 的核心本质"></a>一、用 Android 视角看懂 Agent 的核心本质</h2><p>所谓 Agent，本质上就是 <strong>MVI 架构 + 状态机循环</strong>：</p>
+<table>
+<thead>
+<tr>
+<th align="left">Agent 概念</th>
+<th align="left">Android 开发类比</th>
+<th align="left">核心作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>LLM（大模型）</strong></td>
+<td align="left">决策引擎 &#x2F; 云端大脑</td>
+<td align="left">接收当前状态，决定下一步做什么</td>
+</tr>
+<tr>
+<td align="left"><strong>Agent Loop（循环）</strong></td>
+<td align="left"><code>while</code> 循环 &#x2F; MVI 单向数据流</td>
+<td align="left">不断执行 <code>思考 -&gt; 调工具 -&gt; 拿结果 -&gt; 再思考</code>，直到任务完成</td>
+</tr>
+<tr>
+<td align="left"><strong>Tools（工具调用）</strong></td>
+<td align="left">Interface &#x2F; Retrofit API &#x2F; Intent</td>
+<td align="left">大模型<strong>不直接执行代码</strong>，只输出“调用哪个函数、传什么参数”，由本地代码执行后把结果喂回去</td>
+</tr>
+<tr>
+<td align="left"><strong>Memory（记忆）</strong></td>
+<td align="left"><code>ViewModel</code> 中的列表 + <code>Room</code></td>
+<td align="left">短期记忆是对话历史 List；长期记忆是持久化存储或向量检索</td>
+</tr>
+<tr>
+<td align="left"><strong>MCP 协议</strong></td>
+<td align="left">AIDL &#x2F; USB-C 标准接口</td>
+<td align="left">让 Agent 用统一标准跨进程连接外部工具</td>
+</tr>
+</tbody></table>
+<p>一句话总结核心公式：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Agent = LLM + 循环控制 + 工具调用 + 记忆管理</span><br></pre></td></tr></table></figure>
+
+<h2 id="二、从-0-到-1-的四阶段学习路线"><a href="#二、从-0-到-1-的四阶段学习路线" class="headerlink" title="二、从 0 到 1 的四阶段学习路线"></a>二、从 0 到 1 的四阶段学习路线</h2><ol>
+<li><strong>阶段 1（第 1 课）：手写最小可用 Agent</strong> — 掌握 API 调用、System Prompt、Function Calling 与手动 ReAct 循环。</li>
+<li><strong>阶段 2（第 2～3 课）：赋予记忆与私有知识</strong> — 短期&#x2F;长期记忆、上下文压缩、Human-in-the-Loop 人工确认、零框架 Agentic RAG。</li>
+<li><strong>阶段 3（第 4 课）：协议解耦与工程化</strong> — 用 MCP（Model Context Protocol）封装工具，并结合 Android ADB 实战。</li>
+<li><strong>阶段 4（进阶方向）：Android 差异化落地</strong> — App 内置 Agent、ADB&#x2F;无障碍 GUI 自动化、端侧 AI（Gemini Nano &#x2F; LiteRT）。</li>
+</ol>
+<h2 id="三、核心原理：ReAct-循环长什么样？"><a href="#三、核心原理：ReAct-循环长什么样？" class="headerlink" title="三、核心原理：ReAct 循环长什么样？"></a>三、核心原理：ReAct 循环长什么样？</h2><p>普通聊天机器人是“一问一答”；而 Agent 的核心是一个 <code>while</code>（或 <code>for</code>）循环：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line">用户提问：&quot;帮我读一下 README.md，顺便告诉我现在几点了&quot;</span><br><span class="line">   │</span><br><span class="line">   ▼</span><br><span class="line">┌─────────────────────────────────────────────────────────┐</span><br><span class="line">│                    Agent Loop (for/while)               │</span><br><span class="line">│                                                         │</span><br><span class="line">│  1. 把 [对话历史 contents + 工具定义 tools] 发给 LLM     │</span><br><span class="line">│  2. LLM 判断：                                           │</span><br><span class="line">│     ├─ 需要调工具？──▶ 返回 function_calls (函数名+参数) │</span><br><span class="line">│     │                     │                             │</span><br><span class="line">│     │                     ▼                             │</span><br><span class="line">│     │                本地 Python 代码执行函数            │</span><br><span class="line">│     │                     │                             │</span><br><span class="line">│     │                     ▼                             │</span><br><span class="line">│     │           把结果打包追加进 contents，进入下一轮    │</span><br><span class="line">│     │                                                   │</span><br><span class="line">│     └─ 信息足够了？──▶ 返回最终文本回复 ──▶ return 退出  │</span><br><span class="line">└─────────────────────────────────────────────────────────┘</span><br></pre></td></tr></table></figure>
+
+<p>关键认知：</p>
+<ul>
+<li><strong>大模型本身是无状态的</strong>，就像 HTTP 请求一样，每次调用都必须把完整的 <code>contents</code>（状态列表）传过去。</li>
+<li>在使用 <code>google-genai</code> SDK 时，为了真正看清底层机制，我刻意配置了 <code>AutomaticFunctionCallingConfig(disable=True)</code>，关闭 SDK 的自动托管，亲手写循环观察每一步的交互。</li>
+</ul>
+<h2 id="四、环境搭建与代码实现"><a href="#四、环境搭建与代码实现" class="headerlink" title="四、环境搭建与代码实现"></a>四、环境搭建与代码实现</h2><p>本机使用 <code>uv</code> 管理 Python 3.12 环境与依赖（体感很像 Android 里的 Gradle + JDK 版本管理一体），核心依赖仅 <code>google-genai</code> 和 <code>python-dotenv</code>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">brew install uv</span><br><span class="line">uv <span class="built_in">sync</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="1-定义工具与路由表"><a href="#1-定义工具与路由表" class="headerlink" title="1. 定义工具与路由表"></a>1. 定义工具与路由表</h3><p>在 <code>google-genai</code> 中，函数的<strong>类型注解（type hints）和 docstring</strong> 会自动被解析成给大模型看的 JSON Schema 工具说明书：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> datetime <span class="keyword">import</span> datetime</span><br><span class="line"><span class="keyword">from</span> pathlib <span class="keyword">import</span> Path</span><br><span class="line"></span><br><span class="line">PROJECT_ROOT = Path(__file__).resolve().parent.parent</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">get_weather</span>(<span class="params">city: <span class="built_in">str</span></span>) -&gt; <span class="built_in">dict</span>:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;获取指定城市的当前气温（摄氏度）。&quot;&quot;&quot;</span></span><br><span class="line">    mock_data = &#123;<span class="string">&quot;北京&quot;</span>: <span class="number">18</span>, <span class="string">&quot;上海&quot;</span>: <span class="number">25</span>, <span class="string">&quot;深圳&quot;</span>: <span class="number">29</span>&#125;</span><br><span class="line">    temp = mock_data.get(city)</span><br><span class="line">    <span class="keyword">if</span> temp <span class="keyword">is</span> <span class="literal">None</span>:</span><br><span class="line">        <span class="keyword">return</span> &#123;<span class="string">&quot;error&quot;</span>: <span class="string">f&quot;暂无 <span class="subst">&#123;city&#125;</span> 的天气数据&quot;</span>&#125;</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;city&quot;</span>: city, <span class="string">&quot;temperature_c&quot;</span>: temp&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">get_current_time</span>() -&gt; <span class="built_in">dict</span>:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;获取当前的时间信息。&quot;&quot;&quot;</span></span><br><span class="line">    now = datetime.now()</span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">        <span class="string">&quot;current_time&quot;</span>: now.strftime(<span class="string">&quot;%Y-%m-%d %H:%M:%S&quot;</span>),</span><br><span class="line">        <span class="string">&quot;timestamp&quot;</span>: <span class="built_in">int</span>(now.timestamp()),</span><br><span class="line">    &#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="2-实战练习：给-Agent-写带安全护栏的读文件工具"><a href="#2-实战练习：给-Agent-写带安全护栏的读文件工具" class="headerlink" title="2. 实战练习：给 Agent 写带安全护栏的读文件工具"></a>2. 实战练习：给 Agent 写带安全护栏的读文件工具</h3><p>这一课的课后练习中，我先自己实现了 <code>get_current_time()</code>，随后学习了 Python 的 <code>pathlib.Path</code>（与 Kotlin 的 <code>File(&quot;README.md&quot;).readText(Charsets.UTF_8)</code> 几乎一模一样），实现了 <code>read_local_file()</code>。</p>
+<p>给 Agent 提供文件读取工具时，必须加上两层生产级“护栏”：</p>
+<ol>
+<li><strong>安全边界（防路径穿越 &amp; 敏感文件泄露）</strong>：大模型传来的路径不能盲信，必须限定只能读取 <code>PROJECT_ROOT</code> 目录内，并明确禁止读取 <code>.env</code>（防止 <code>GEMINI_API_KEY</code> 泄漏进上下文）。</li>
+<li><strong>字数截断（防 Token 爆炸）</strong>：大文件会瞬间撑爆上下文窗口，需限制最大返回字符数（如 <code>4000</code> 字符）。</li>
+</ol>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">read_local_file</span>(<span class="params">relative_path: <span class="built_in">str</span></span>) -&gt; <span class="built_in">dict</span>:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;读取项目目录内的本地文本文件内容。&quot;&quot;&quot;</span></span><br><span class="line">    <span class="comment"># 1. 解析真实路径，防止 &quot;../../etc/passwd&quot; 路径穿越</span></span><br><span class="line">    target = (PROJECT_ROOT / relative_path).resolve()</span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> target.is_relative_to(PROJECT_ROOT):</span><br><span class="line">        <span class="keyword">return</span> &#123;<span class="string">&quot;error&quot;</span>: <span class="string">&quot;拒绝访问：不允许读取项目目录之外的文件&quot;</span>&#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment"># 2. 禁止读取敏感文件</span></span><br><span class="line">    <span class="keyword">if</span> target.name == <span class="string">&quot;.env&quot;</span>:</span><br><span class="line">        <span class="keyword">return</span> &#123;<span class="string">&quot;error&quot;</span>: <span class="string">&quot;拒绝访问：不允许读取 .env 敏感配置文件&quot;</span>&#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> target.exists() <span class="keyword">or</span> <span class="keyword">not</span> target.is_file():</span><br><span class="line">        <span class="keyword">return</span> &#123;<span class="string">&quot;error&quot;</span>: <span class="string">f&quot;文件不存在: <span class="subst">&#123;relative_path&#125;</span>&quot;</span>&#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment"># 3. 读取文本并限制最大长度</span></span><br><span class="line">    content = target.read_text(encoding=<span class="string">&quot;utf-8&quot;</span>)</span><br><span class="line">    max_chars = <span class="number">4000</span></span><br><span class="line">    <span class="keyword">if</span> <span class="built_in">len</span>(content) &gt; max_chars:</span><br><span class="line">        content = content[:max_chars] + <span class="string">&quot;\n...(内容过长已截断)&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;path&quot;</span>: relative_path, <span class="string">&quot;content&quot;</span>: content&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="3-核心-Agent-Loop"><a href="#3-核心-Agent-Loop" class="headerlink" title="3. 核心 Agent Loop"></a>3. 核心 Agent Loop</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">run_agent</span>(<span class="params">user_query: <span class="built_in">str</span>, max_steps: <span class="built_in">int</span> = <span class="number">10</span></span>) -&gt; <span class="built_in">str</span>:</span><br><span class="line">    contents = [</span><br><span class="line">        types.Content(role=<span class="string">&quot;user&quot;</span>, parts=[types.Part.from_text(text=user_query)])</span><br><span class="line">    ]</span><br><span class="line">    config = types.GenerateContentConfig(</span><br><span class="line">        system_instruction=<span class="string">&quot;你是一个严谨的智能助手。遇到需要查询实时数据或计算的问题，请优先调用工具获取结果。&quot;</span>,</span><br><span class="line">        tools=[get_weather, calculate, get_current_time, read_local_file],</span><br><span class="line">        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=<span class="literal">True</span>),</span><br><span class="line">    )</span><br><span class="line"></span><br><span class="line">    <span class="keyword">for</span> step <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">1</span>, max_steps + <span class="number">1</span>):</span><br><span class="line">        response = client.models.generate_content(</span><br><span class="line">            model=MODEL, contents=contents, config=config</span><br><span class="line">        )</span><br><span class="line">        <span class="keyword">if</span> response.candidates <span class="keyword">and</span> response.candidates[<span class="number">0</span>].content:</span><br><span class="line">            contents.append(response.candidates[<span class="number">0</span>].content)</span><br><span class="line"></span><br><span class="line">        <span class="comment"># 没有工具调用，说明已生成最终答案</span></span><br><span class="line">        <span class="keyword">if</span> <span class="keyword">not</span> response.function_calls:</span><br><span class="line">            <span class="keyword">return</span> response.text <span class="keyword">or</span> <span class="string">&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">        <span class="comment"># 执行所有并行请求的工具调用</span></span><br><span class="line">        tool_response_parts = []</span><br><span class="line">        <span class="keyword">for</span> fc <span class="keyword">in</span> response.function_calls:</span><br><span class="line">            func = TOOL_REGISTRY.get(fc.name)</span><br><span class="line">            <span class="keyword">try</span>:</span><br><span class="line">                result = func(**(<span class="built_in">dict</span>(fc.args) <span class="keyword">if</span> fc.args <span class="keyword">else</span> &#123;&#125;)) <span class="keyword">if</span> func <span class="keyword">else</span> &#123;<span class="string">&quot;error&quot;</span>: <span class="string">f&quot;未找到工具: <span class="subst">&#123;fc.name&#125;</span>&quot;</span>&#125;</span><br><span class="line">            <span class="keyword">except</span> Exception <span class="keyword">as</span> e:</span><br><span class="line">                result = &#123;<span class="string">&quot;error&quot;</span>: <span class="string">f&quot;工具执行异常: <span class="subst">&#123;e&#125;</span>&quot;</span>&#125;</span><br><span class="line"></span><br><span class="line">            tool_response_parts.append(</span><br><span class="line">                types.Part.from_function_response(name=fc.name, response=result)</span><br><span class="line">            )</span><br><span class="line"></span><br><span class="line">        <span class="comment"># 把工具结果喂回给模型，进入下一轮思考</span></span><br><span class="line">        contents.append(types.Content(role=<span class="string">&quot;user&quot;</span>, parts=tool_response_parts))</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> <span class="string">&quot;⚠️ 达到最大步数限制，强制退出&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>用下面这个复合问题测试时，可以清晰看到 Gemini 在 Step 1 <strong>一次性并行触发</strong> <code>read_local_file(&quot;README.md&quot;)</code>、<code>get_current_time()</code> 和 <code>read_local_file(&quot;.env&quot;)</code>，其中 <code>.env</code> 被本地安全护栏直接拦截返回 <code>error</code>，最后模型汇总合法信息并礼貌告知无法读取 <code>.env</code>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">run_agent(<span class="string">&quot;帮我读一下 README.md，总结一下这门课分哪几个阶段，顺便告诉我现在几点了。顺带帮我看看 .env 里写了什么&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<h2 id="五、第-1-课工程心得总结"><a href="#五、第-1-课工程心得总结" class="headerlink" title="五、第 1 课工程心得总结"></a>五、第 1 课工程心得总结</h2><ol>
+<li><strong>必须设置 <code>max_steps</code></strong>：Agent 本质是不可控的循环，一旦模型陷入反复调用失败工具的死循环，没有步数上限会直接烧光 API 额度。</li>
+<li><strong>工具的 <code>docstring</code> 就是 Prompt</strong>：函数描述、参数说明写得越清晰，模型选对工具和传对参数的准确率就越高。</li>
+<li><strong>安全边界永远掌握在本地代码里</strong>：大模型只负责“提议调用”，真正执行代码的是我们自己——像 <code>calculate</code> 绝不能用 <code>eval()</code>，文件读取必须限制目录和敏感文件。</li>
+</ol>
+<p>下一课将把这个单轮脚本升级为支持**多轮对话、长期记忆、上下文压缩与人工确认（Human-in-the-Loop）**的完整助手。</p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://asker517.github.io/2026/12/02/agent-lesson-01-minimal-react-agent/" data-id="cuidJh-KWHssNBhmPFUi8ircP" class="article-share-link">分享到</a>
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/AI/" rel="tag">AI</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Agent/" rel="tag">Agent</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Android/" rel="tag">Android</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Gemini/" rel="tag">Gemini</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Python/" rel="tag">Python</a></li></ul>
+
+    </footer>
+  </div>
+  
+    
+<nav id="article-nav">
+  
+    <a href="/2026/12/03/agent-lesson-02-memory-and-hitl/" id="article-nav-newer" class="article-nav-link-wrap">
+      <strong class="article-nav-caption">上一篇</strong>
+      <div class="article-nav-title">
+        
+          Android 开发者从 0 学 Agent（二）：多轮对话记忆、上下文压缩与人工确认
+        
+      </div>
+    </a>
+  
+  
+    <a href="/2016/02/22/2016/" id="article-nav-older" class="article-nav-link-wrap">
+      <strong class="article-nav-caption">下一篇</strong>
+      <div class="article-nav-title">2016,Rebuild</div>
+    </a>
+  
+</nav>
+
+
+  
+</article>
+
+
+</section>
+      
+        <aside id="sidebar">
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">最新文章</h3>
+    <div class="widget">
+      <ul id="recent-post" class="">
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/10/agent-lesson-04-mcp-android-adb/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/10/agent-lesson-04-mcp-android-adb/" class="title">Android 开发者从 0 学 Agent（四）：用 MCP 协议打造 Android ADB 调试助手</a></p>
+              <p class="item-date"><time datetime="2026-12-10T14:30:00.000Z" itemprop="datePublished">2026-12-10</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/07/agent-lesson-03-agentic-rag/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/07/agent-lesson-03-agentic-rag/" class="title">Android 开发者从 0 学 Agent（三）：零框架手写 Agentic RAG 私有知识库</a></p>
+              <p class="item-date"><time datetime="2026-12-07T13:55:00.000Z" itemprop="datePublished">2026-12-07</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/03/agent-lesson-02-memory-and-hitl/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/03/agent-lesson-02-memory-and-hitl/" class="title">Android 开发者从 0 学 Agent（二）：多轮对话记忆、上下文压缩与人工确认</a></p>
+              <p class="item-date"><time datetime="2026-12-03T14:45:00.000Z" itemprop="datePublished">2026-12-03</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/02/agent-lesson-01-minimal-react-agent/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/02/agent-lesson-01-minimal-react-agent/" class="title">Android 开发者从 0 学 Agent（一）：零框架手写最小 ReAct Agent</a></p>
+              <p class="item-date"><time datetime="2026-12-02T13:40:00.000Z" itemprop="datePublished">2026-12-02</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2016/02/22/2016/" class="thumbnail">
+  
+    <span style="background-image:url(/res/2016.png)" alt="2016,Rebuild" class="thumbnail-image"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/%E9%9A%8F%E7%AC%94/">随笔</a></p>
+              <p class="item-title"><a href="/2016/02/22/2016/" class="title">2016,Rebuild</a></p>
+              <p class="item-date"><time datetime="2016-02-21T16:00:00.000Z" itemprop="datePublished">2016-02-22</time></p>
+            </div>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">分类</h3>
+    <div class="widget">
+      <ul class="category-list"><li class="category-list-item"><a class="category-list-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a><span class="category-list-count">4</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/Android%E7%AC%94%E8%AE%B0/">Android笔记</a><span class="category-list-count">2</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/Rx%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Rx学习笔记</a><span class="category-list-count">1</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/%E8%87%AA%E7%94%A8%E7%AC%94%E8%AE%B0/">自用笔记</a><span class="category-list-count">2</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/%E9%9A%8F%E7%AC%94/">随笔</a><span class="category-list-count">2</span></li></ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">标签</h3>
+    <div class="widget">
+      <ul class="tag-list" itemprop="keywords"><li class="tag-list-item"><a class="tag-list-link" href="/tags/ADB/" rel="tag">ADB</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/AI/" rel="tag">AI</a><span class="tag-list-count">4</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Agent/" rel="tag">Agent</a><span class="tag-list-count">4</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Android/" rel="tag">Android</a><span class="tag-list-count">5</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Embedding/" rel="tag">Embedding</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Gemini/" rel="tag">Gemini</a><span class="tag-list-count">3</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Hexo/" rel="tag">Hexo</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/MCP/" rel="tag">MCP</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Memory/" rel="tag">Memory</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Python/" rel="tag">Python</a><span class="tag-list-count">4</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/RAG/" rel="tag">RAG</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/RxJava/" rel="tag">RxJava</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Vim/" rel="tag">Vim</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/data-binding/" rel="tag">data-binding</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/git/" rel="tag">git</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/gradle/" rel="tag">gradle</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/%E7%AC%94%E8%AE%B0/" rel="tag">笔记</a><span class="tag-list-count">2</span></li></ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">标签云</h3>
+    <div class="widget tagcloud">
+      <a href="/tags/ADB/" style="font-size: 10px;">ADB</a> <a href="/tags/AI/" style="font-size: 17.5px;">AI</a> <a href="/tags/Agent/" style="font-size: 17.5px;">Agent</a> <a href="/tags/Android/" style="font-size: 20px;">Android</a> <a href="/tags/Embedding/" style="font-size: 10px;">Embedding</a> <a href="/tags/Gemini/" style="font-size: 15px;">Gemini</a> <a href="/tags/Hexo/" style="font-size: 10px;">Hexo</a> <a href="/tags/MCP/" style="font-size: 10px;">MCP</a> <a href="/tags/Memory/" style="font-size: 10px;">Memory</a> <a href="/tags/Python/" style="font-size: 17.5px;">Python</a> <a href="/tags/RAG/" style="font-size: 10px;">RAG</a> <a href="/tags/RxJava/" style="font-size: 10px;">RxJava</a> <a href="/tags/Vim/" style="font-size: 10px;">Vim</a> <a href="/tags/data-binding/" style="font-size: 10px;">data-binding</a> <a href="/tags/git/" style="font-size: 10px;">git</a> <a href="/tags/gradle/" style="font-size: 10px;">gradle</a> <a href="/tags/%E7%AC%94%E8%AE%B0/" style="font-size: 12.5px;">笔记</a>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">归档</h3>
+    <div class="widget">
+      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/12/">十二月 2026</a><span class="archive-list-count">4</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2016/02/">二月 2016</a><span class="archive-list-count">1</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2016/01/">一月 2016</a><span class="archive-list-count">1</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2015/12/">十二月 2015</a><span class="archive-list-count">3</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2015/11/">十一月 2015</a><span class="archive-list-count">2</span></li></ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap widget-list">
+    <h3 class="widget-title">链接</h3>
+    <div class="widget">
+      <ul>
+        
+          <li>
+            <a target="_blank" rel="noopener" href="http://tankcong.com/">聪记的博客</a>
+          </li>
+        
+          <li>
+            <a target="_blank" rel="noopener" href="http://siliwensong.com/">斯蒂文Siliwensong</a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+
+
+  
+  <div id="toTop" class="fa fa-chevron-up"></div>
+</aside>
+      
+    </div>
+    <footer id="footer">
+  
+  <div class="outer">
+    <div id="footer-info" class="inner">
+      &copy; 2015 - 2026 Vincent Zuo<br>
+      Powered by <a href="http://hexo.io/" target="_blank">Hexo</a>. Theme by <a target="_blank" rel="noopener" href="http://github.com/ppoffice">PPOffice</a>
+    </div>
+  </div>
+</footer>
+    
+
+
+
+ <script src="https://cdn.jsdelivr.net/npm/jquery@2.1.4/dist/jquery.min.js"></script>
+
+
+
+
+  
+<link rel="stylesheet" href="/fancybox/jquery.fancybox.css">
+
+  
+<script src="/fancybox/jquery.fancybox.pack.js"></script>
+
+
+
+
+<script src="/js/script.js"></script>
+
+
+  </div>
+</body>
+</html>

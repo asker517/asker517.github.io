@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  
+  <title>Android 开发者从 0 学 Agent（二）：多轮对话记忆、上下文压缩与人工确认 | Vincent&#39;s Notebook</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="description" content="在第 1 课跑通了单轮 ReAct Agent 后，第 2 课聚焦于**从“玩具脚本”迈向“可连续交互的实用助手”**所必须解决的四个工程问题：多轮对话状态持有、短期与长期记忆分离、上下文窗口压缩，以及高风险写操作的人工确认机制。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Android 开发者从 0 学 Agent（二）：多轮对话记忆、上下文压缩与人工确认">
+<meta property="og:url" content="https://asker517.github.io/2026/12/03/agent-lesson-02-memory-and-hitl/index.html">
+<meta property="og:site_name" content="Vincent&#39;s Notebook">
+<meta property="og:description" content="在第 1 课跑通了单轮 ReAct Agent 后，第 2 课聚焦于**从“玩具脚本”迈向“可连续交互的实用助手”**所必须解决的四个工程问题：多轮对话状态持有、短期与长期记忆分离、上下文窗口压缩，以及高风险写操作的人工确认机制。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-03T14:45:00.000Z">
+<meta property="article:modified_time" content="2026-12-14T10:07:39.755Z">
+<meta property="article:author" content="Vincent Zuo">
+<meta property="article:tag" content="AI">
+<meta property="article:tag" content="Agent">
+<meta property="article:tag" content="Gemini">
+<meta property="article:tag" content="Memory">
+<meta property="article:tag" content="Python">
+<meta name="twitter:card" content="summary">
+  
+  
+    <link rel="icon" href="/img/favicon.png">
+  
+  
+ <link href="https://fonts.loli.net/css?family=Open+Sans:400italic,400,600&display=swap" rel="stylesheet" type="text/css">
+ <link href="https://fonts.loli.net/css?family=Source+Code+Pro&display=swap" rel="stylesheet" type="text/css">
+
+
+  
+<link rel="stylesheet" href="/css/style.css">
+
+  
+<link rel="stylesheet" href="/font-awesome/css/font-awesome.min.css">
+
+  
+
+  
+
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body>
+  <div id="container">
+    <header id="header">
+  <div id="header-main" class="header-inner">
+    <div class="outer">
+      <a href="/" id="logo"><i class="logo" style="background-image: url(/img/logo.png)"></i><span class="site-title">Vincent&#39;s Notebook</span></a>
+      <nav id="main-nav">
+        
+          <a class="main-nav-link" href="/.">Home</a>
+        
+          <a class="main-nav-link" href="/archives">Archives</a>
+        
+          <a class="main-nav-link" href="/categories">Categories</a>
+        
+          <a class="main-nav-link" href="/tags">Tags</a>
+        
+          <a class="main-nav-link" href="/about">About</a>
+        
+      </nav>
+      
+        <nav id="sub-nav">
+          <div class="profile" id="profile-nav">
+            <a id="profile-anchor" href="javascript:;"><img class="avatar" src="/img/avatar.png"><i class="fa fa-caret-down"></i></a>
+          </div>
+        </nav>
+      
+      <div id="search-form-wrap">
+        <form action="//google.com/search" method="get" accept-charset="UTF-8" class="search-form"><input type="search" name="q" class="search-form-input" placeholder="Search"><button type="submit" class="search-form-submit"> </button><input type="hidden" name="sitesearch" value="https://asker517.github.io"></form>
+      </div>
+    </div>
+  </div>
+  <div id="main-nav-mobile" class="header-sub header-inner">
+    <table class="menu outer">
+      <tr>
+        
+          <td><a class="main-nav-link" href="/.">Home</a></td>
+        
+          <td><a class="main-nav-link" href="/archives">Archives</a></td>
+        
+          <td><a class="main-nav-link" href="/categories">Categories</a></td>
+        
+          <td><a class="main-nav-link" href="/tags">Tags</a></td>
+        
+          <td><a class="main-nav-link" href="/about">About</a></td>
+        
+        <td>
+          <form action="//google.com/search" method="get" accept-charset="UTF-8" class="search-form"><input type="search" name="q" class="search-form-input" placeholder="Search"><input type="hidden" name="sitesearch" value="https://asker517.github.io"></form>
+        </td>
+      </tr>
+    </table>
+  </div>
+</header>
+
+    <div class="outer">
+      
+        <aside id="profile">
+  <div class="inner profile-inner">
+    <div class="base-info profile-block">
+      <img id="avatar" src="/img/avatar.png">
+      <h2 id="name">Vincent Zuo</h2>
+      <h3 id="title">Android Developer , Love Simple , Love Life &amp; Love My Girl Friend.</h3>
+      <span id="location"><i class="fa fa-map-marker"></i>Xi&#39;an, China</span>
+      <a id="follow" target="_blank" rel="noopener" href="https://github.com/asker517/">关注我</a>
+    </div>
+    <div class="article-info profile-block">
+      <div class="article-info-block">
+        11
+        <span>文章</span>
+      </div>
+      <div class="article-info-block">
+        17
+        <span>标签</span>
+      </div>
+    </div>
+    
+    <div class="contact-info profile-block">
+      <table class="contact-list">
+        <tr>
+          
+          <td><a href="https://github.com/asker517" target="_blank" title="github"><i class="fa fa-github"></i></a></td>
+          
+          <td><a href="http://weibo.com/asker517" target="_blank" title="weibo"><i class="fa fa-weibo"></i></a></td>
+          
+          <td><a href="http://wpa.qq.com/msgrd?v=3&uin=6781219&site=qq&menu=yes" target="_blank" title="qq"><i class="fa fa-qq"></i></a></td>
+          
+          <td><a href="https://twitter.com/AskerZuo" target="_blank" title="twitter"><i class="fa fa-twitter"></i></a></td>
+          
+        </tr>
+      </table>
+    </div>
+    
+    
+  </div>
+</aside>
+
+      
+      <section id="main"><article id="post-agent-lesson-02-memory-and-hitl" class="article article-type-post" itemscope itemprop="blogPost">
+  <div class="article-inner">
+    
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 class="article-title" itemprop="name">
+      Android 开发者从 0 学 Agent（二）：多轮对话记忆、上下文压缩与人工确认
+    </h1>
+  
+
+        <div class="article-meta">
+          
+  <div class="article-date">
+    <i class="fa fa-calendar"></i>
+    <a href="/2026/12/03/agent-lesson-02-memory-and-hitl/">
+      <time datetime="2026-12-03T14:45:00.000Z" itemprop="datePublished">2026-12-03</time>
+    </a>
+  </div>
+
+
+          
+  <div class="article-category">
+  	<i class="fa fa-folder"></i>
+    <a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a>
+  </div>
+
+        </div>
+      </header>
+    
+    <div class="article-entry" itemprop="articleBody">
+      
+                
+        <p>在第 1 课跑通了单轮 ReAct Agent 后，第 2 课聚焦于**从“玩具脚本”迈向“可连续交互的实用助手”**所必须解决的四个工程问题：多轮对话状态持有、短期与长期记忆分离、上下文窗口压缩，以及高风险写操作的人工确认机制。</p>
+<span id="more"></span>
+
+<h2 id="一、第-2-课升级的-4-个核心能力"><a href="#一、第-2-课升级的-4-个核心能力" class="headerlink" title="一、第 2 课升级的 4 个核心能力"></a>一、第 2 课升级的 4 个核心能力</h2><p>继续用 Android 开发的视角来类比这一课的架构演进：</p>
+<table>
+<thead>
+<tr>
+<th align="left">新能力</th>
+<th align="left">Android 类比</th>
+<th align="left">设计目的</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>1. <code>MemoryAgent</code> 类 + REPL 循环</strong></td>
+<td align="left"><code>ViewModel</code> 持久持有 <code>UiState</code></td>
+<td align="left">跨轮次保留 <code>contents</code> 历史与累计 Token 统计</td>
+</tr>
+<tr>
+<td align="left"><strong>2. 短期记忆 vs 长期记忆</strong></td>
+<td align="left">内存 <code>List</code> vs <code>SharedPreferences / Room</code></td>
+<td align="left">短期记忆存当前会话；长期记忆通过工具持久化到 <code>memory_notes.json</code></td>
+</tr>
+<tr>
+<td align="left"><strong>3. 上下文窗口压缩</strong></td>
+<td align="left"><code>LruCache</code> + 摘要归档</td>
+<td align="left">防止对话越来越长导致 Token 爆炸或超窗</td>
+</tr>
+<tr>
+<td align="left"><strong>4. 人工确认 + 错误自愈</strong></td>
+<td align="left">敏感权限弹窗 + 优雅降级</td>
+<td align="left">写操作执行前需用户 <code>[y/N]</code> 授权；工具报错时把错误喂回模型自我修正</td>
+</tr>
+</tbody></table>
+<h2 id="二、长期记忆：让-Agent-跨会话“记住你”"><a href="#二、长期记忆：让-Agent-跨会话“记住你”" class="headerlink" title="二、长期记忆：让 Agent 跨会话“记住你”"></a>二、长期记忆：让 Agent 跨会话“记住你”</h2><p>在内存中维护 <code>self.contents</code> 只是<strong>短期记忆</strong>，一旦重启进程或 <code>/clear</code> 就会丢失。</p>
+<p>为了让信息跨会话留存，我们把本地 JSON 文件（<code>memory_notes.json</code>）封装成 3 个工具暴露给 Agent：</p>
+<ul>
+<li><code>save_note(key, value)</code>：保存偏好、身份或待办（写操作）</li>
+<li><code>list_notes()</code>：读取所有已保存的长期记忆（只读操作）</li>
+<li><code>delete_note(key)</code>：删除指定记忆（写操作）</li>
+</ul>
+<p>当用户清空短期记忆后再问“你知道我是做什么的吗？”，Agent 会主动调用 <code>list_notes()</code> 从磁盘找回信息。</p>
+<h2 id="三、关键踩坑点：上下文压缩为什么不能直接列表切片？"><a href="#三、关键踩坑点：上下文压缩为什么不能直接列表切片？" class="headerlink" title="三、关键踩坑点：上下文压缩为什么不能直接列表切片？"></a>三、关键踩坑点：上下文压缩为什么不能直接列表切片？</h2><p>这是第 2 课收获最大的一个实战细节。</p>
+<p>很多人做历史消息裁剪时，容易顺手写一句：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable language_">self</span>.contents = <span class="variable language_">self</span>.contents[-<span class="number">6</span>:]  <span class="comment"># ❌ 危险写法！</span></span><br></pre></td></tr></table></figure>
+
+<p>在普通纯文本聊天中这样写没问题，但在 <strong>Agent</strong> 里会直接引发 API 报错！原因在于 Agent 的对话历史里夹杂着成对出现的消息：</p>
+<ul>
+<li><code>model</code> 发出的 <code>function_call</code></li>
+<li><code>user</code> 回传的 <code>function_response</code></li>
+</ul>
+<p>如果按固定条数粗暴切片，极有可能把一对 <code>function_call</code> 和 <code>function_response</code> 从中间拦腰截断，导致协议结构非法。</p>
+<h3 id="正确做法：按“真实用户轮次”裁剪-摘要折叠"><a href="#正确做法：按“真实用户轮次”裁剪-摘要折叠" class="headerlink" title="正确做法：按“真实用户轮次”裁剪 + 摘要折叠"></a>正确做法：按“真实用户轮次”裁剪 + 摘要折叠</h3><p>先通过 <code>_is_real_user_turn()</code> 区分<strong>真正的用户输入</strong>和<strong>工具返回结果</strong>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">_is_real_user_turn</span>(<span class="params">self, content: types.Content</span>) -&gt; <span class="built_in">bool</span>:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;判断一条 Content 是真正的用户输入，还是工具返回结果。&quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">if</span> content.role != <span class="string">&quot;user&quot;</span> <span class="keyword">or</span> <span class="keyword">not</span> content.parts:</span><br><span class="line">        <span class="keyword">return</span> <span class="literal">False</span></span><br><span class="line">    <span class="keyword">return</span> <span class="built_in">all</span>(p.function_response <span class="keyword">is</span> <span class="literal">None</span> <span class="keyword">for</span> p <span class="keyword">in</span> content.parts)</span><br></pre></td></tr></table></figure>
+
+<p>当真实轮数超过 <code>max_turns</code> 时，保留最近完整轮次，把更早的轮次交给模型压缩成简明摘要 <code>self.summary</code>，并在后续请求中拼进 <code>system_instruction</code>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">_compress_if_needed</span>(<span class="params">self</span>) -&gt; <span class="literal">None</span>:</span><br><span class="line">    turn_indices = [</span><br><span class="line">        i <span class="keyword">for</span> i, c <span class="keyword">in</span> <span class="built_in">enumerate</span>(<span class="variable language_">self</span>.contents) <span class="keyword">if</span> <span class="variable language_">self</span>._is_real_user_turn(c)</span><br><span class="line">    ]</span><br><span class="line">    <span class="keyword">if</span> <span class="built_in">len</span>(turn_indices) &lt;= <span class="variable language_">self</span>.max_turns:</span><br><span class="line">        <span class="keyword">return</span></span><br><span class="line"></span><br><span class="line">    keep_from = turn_indices[-(<span class="variable language_">self</span>.max_turns - <span class="number">2</span>)]</span><br><span class="line">    old_contents = <span class="variable language_">self</span>.contents[:keep_from]</span><br><span class="line">    <span class="variable language_">self</span>.contents = <span class="variable language_">self</span>.contents[keep_from:]</span><br><span class="line"></span><br><span class="line">    <span class="comment"># 提取旧对话文本并交给 LLM 合并压缩进 self.summary</span></span><br><span class="line">    ...</span><br></pre></td></tr></table></figure>
+
+<h2 id="四、人工确认（Human-in-the-Loop）与错误自愈"><a href="#四、人工确认（Human-in-the-Loop）与错误自愈" class="headerlink" title="四、人工确认（Human-in-the-Loop）与错误自愈"></a>四、人工确认（Human-in-the-Loop）与错误自愈</h2><h3 id="1-高风险工具拦截"><a href="#1-高风险工具拦截" class="headerlink" title="1. 高风险工具拦截"></a>1. 高风险工具拦截</h3><p>对只读工具（<code>list_notes</code>）可以直接放行，但对会修改磁盘状态的写工具，定义一个白名单&#x2F;高危集合：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">TOOLS_REQUIRING_CONFIRMATION = &#123;<span class="string">&quot;save_note&quot;</span>, <span class="string">&quot;delete_note&quot;</span>&#125;</span><br></pre></td></tr></table></figure>
+
+<p>在 Agent Loop 执行工具前进行拦截询问：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> func_name <span class="keyword">in</span> TOOLS_REQUIRING_CONFIRMATION:</span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> <span class="variable language_">self</span>._confirm_with_user(func_name, func_args):</span><br><span class="line">        result = &#123;<span class="string">&quot;status&quot;</span>: <span class="string">&quot;rejected_by_user&quot;</span>, <span class="string">&quot;message&quot;</span>: <span class="string">&quot;用户拒绝了本次操作&quot;</span>&#125;</span><br><span class="line">        tool_parts.append(</span><br><span class="line">            types.Part.from_function_response(name=func_name, response=result)</span><br><span class="line">        )</span><br><span class="line">        <span class="keyword">continue</span></span><br></pre></td></tr></table></figure>
+
+<p>关键点在于：<strong>即使用户拒绝了，也必须把拒绝原因作为 <code>function_response</code> 返回给模型</strong>，这样模型才能理解用户的意图并礼貌调整，而不是陷入死循环重试。</p>
+<h3 id="2-错误自愈（Self-Correction）"><a href="#2-错误自愈（Self-Correction）" class="headerlink" title="2. 错误自愈（Self-Correction）"></a>2. 错误自愈（Self-Correction）</h3><p>当 <code>delete_note(&quot;身高&quot;)</code> 找不到对应键名时，工具并不是直接抛出未捕获异常崩溃，而是返回带有引导信息的 JSON：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">return</span> &#123;<span class="string">&quot;error&quot;</span>: <span class="string">f&quot;未找到名为 &#x27;<span class="subst">&#123;key&#125;</span>&#x27; 的记忆，请先调用 list_notes 查看已有键名&quot;</span>&#125;</span><br></pre></td></tr></table></figure>
+
+<p>实测中，模型收到这个报错后，会自己紧接着调用 <code>list_notes()</code> 核对已有键名，再回复用户“目前记忆里没有‘身高’，只有……”——这就是 Agent 的<strong>错误自愈能力</strong>。</p>
+<h2 id="五、可观测性与课后挑战"><a href="#五、可观测性与课后挑战" class="headerlink" title="五、可观测性与课后挑战"></a>五、可观测性与课后挑战</h2><p>为了直观观察上下文压缩和 Token 消耗，我在 REPL 中实现了几个不消耗 Token 的本地指令：</p>
+<ul>
+<li><code>/status</code>：查看当前短期记忆轮数、消息条数、累计消耗 Token 及是否已生成摘要。</li>
+<li><code>/clear</code>：仅清空短期记忆，用于测试跨会话记忆召回。</li>
+<li><code>/notes</code>：课后挑战中我新增的本地命令，直接打印 <code>memory_notes.json</code> 文件内容。</li>
+</ul>
+<p>同时我将 <code>MemoryAgent(max_turns=3)</code> 调小，连续对话 4 轮后成功亲眼观察到 <code>🧹 [上下文压缩]</code> 触发，<code>/status</code> 显示 <code>已有摘要: 有</code>。</p>
+<blockquote>
+<p><strong>小工程习惯复盘</strong>：在 <code>/notes</code> 中读取文件时，优先使用基于 <code>__file__</code> 计算出来的绝对路径常量 <code>NOTES_FILE</code>（并加上 <code>NOTES_FILE.exists()</code> 判空），避免在不同工作目录运行脚本时出现相对路径 <code>FileNotFoundError</code>。</p>
+</blockquote>
+<p>下一课进入 <strong>Agentic RAG</strong>——用纯 Python 零依赖手写微型向量库，让 Agent 能够精准检索我们自己的私有文档。</p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://asker517.github.io/2026/12/03/agent-lesson-02-memory-and-hitl/" data-id="cuids0jG5nhW-zKJhziDZiCOx" class="article-share-link">分享到</a>
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/AI/" rel="tag">AI</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Agent/" rel="tag">Agent</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Gemini/" rel="tag">Gemini</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Memory/" rel="tag">Memory</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Python/" rel="tag">Python</a></li></ul>
+
+    </footer>
+  </div>
+  
+    
+<nav id="article-nav">
+  
+    <a href="/2026/12/07/agent-lesson-03-agentic-rag/" id="article-nav-newer" class="article-nav-link-wrap">
+      <strong class="article-nav-caption">上一篇</strong>
+      <div class="article-nav-title">
+        
+          Android 开发者从 0 学 Agent（三）：零框架手写 Agentic RAG 私有知识库
+        
+      </div>
+    </a>
+  
+  
+    <a href="/2026/12/02/agent-lesson-01-minimal-react-agent/" id="article-nav-older" class="article-nav-link-wrap">
+      <strong class="article-nav-caption">下一篇</strong>
+      <div class="article-nav-title">Android 开发者从 0 学 Agent（一）：零框架手写最小 ReAct Agent</div>
+    </a>
+  
+</nav>
+
+
+  
+</article>
+
+
+</section>
+      
+        <aside id="sidebar">
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">最新文章</h3>
+    <div class="widget">
+      <ul id="recent-post" class="">
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/10/agent-lesson-04-mcp-android-adb/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/10/agent-lesson-04-mcp-android-adb/" class="title">Android 开发者从 0 学 Agent（四）：用 MCP 协议打造 Android ADB 调试助手</a></p>
+              <p class="item-date"><time datetime="2026-12-10T14:30:00.000Z" itemprop="datePublished">2026-12-10</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/07/agent-lesson-03-agentic-rag/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/07/agent-lesson-03-agentic-rag/" class="title">Android 开发者从 0 学 Agent（三）：零框架手写 Agentic RAG 私有知识库</a></p>
+              <p class="item-date"><time datetime="2026-12-07T13:55:00.000Z" itemprop="datePublished">2026-12-07</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/03/agent-lesson-02-memory-and-hitl/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/03/agent-lesson-02-memory-and-hitl/" class="title">Android 开发者从 0 学 Agent（二）：多轮对话记忆、上下文压缩与人工确认</a></p>
+              <p class="item-date"><time datetime="2026-12-03T14:45:00.000Z" itemprop="datePublished">2026-12-03</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/02/agent-lesson-01-minimal-react-agent/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/02/agent-lesson-01-minimal-react-agent/" class="title">Android 开发者从 0 学 Agent（一）：零框架手写最小 ReAct Agent</a></p>
+              <p class="item-date"><time datetime="2026-12-02T13:40:00.000Z" itemprop="datePublished">2026-12-02</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2016/02/22/2016/" class="thumbnail">
+  
+    <span style="background-image:url(/res/2016.png)" alt="2016,Rebuild" class="thumbnail-image"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/%E9%9A%8F%E7%AC%94/">随笔</a></p>
+              <p class="item-title"><a href="/2016/02/22/2016/" class="title">2016,Rebuild</a></p>
+              <p class="item-date"><time datetime="2016-02-21T16:00:00.000Z" itemprop="datePublished">2016-02-22</time></p>
+            </div>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">分类</h3>
+    <div class="widget">
+      <ul class="category-list"><li class="category-list-item"><a class="category-list-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a><span class="category-list-count">4</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/Android%E7%AC%94%E8%AE%B0/">Android笔记</a><span class="category-list-count">2</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/Rx%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Rx学习笔记</a><span class="category-list-count">1</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/%E8%87%AA%E7%94%A8%E7%AC%94%E8%AE%B0/">自用笔记</a><span class="category-list-count">2</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/%E9%9A%8F%E7%AC%94/">随笔</a><span class="category-list-count">2</span></li></ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">标签</h3>
+    <div class="widget">
+      <ul class="tag-list" itemprop="keywords"><li class="tag-list-item"><a class="tag-list-link" href="/tags/ADB/" rel="tag">ADB</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/AI/" rel="tag">AI</a><span class="tag-list-count">4</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Agent/" rel="tag">Agent</a><span class="tag-list-count">4</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Android/" rel="tag">Android</a><span class="tag-list-count">5</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Embedding/" rel="tag">Embedding</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Gemini/" rel="tag">Gemini</a><span class="tag-list-count">3</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Hexo/" rel="tag">Hexo</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/MCP/" rel="tag">MCP</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Memory/" rel="tag">Memory</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Python/" rel="tag">Python</a><span class="tag-list-count">4</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/RAG/" rel="tag">RAG</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/RxJava/" rel="tag">RxJava</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Vim/" rel="tag">Vim</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/data-binding/" rel="tag">data-binding</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/git/" rel="tag">git</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/gradle/" rel="tag">gradle</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/%E7%AC%94%E8%AE%B0/" rel="tag">笔记</a><span class="tag-list-count">2</span></li></ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">标签云</h3>
+    <div class="widget tagcloud">
+      <a href="/tags/ADB/" style="font-size: 10px;">ADB</a> <a href="/tags/AI/" style="font-size: 17.5px;">AI</a> <a href="/tags/Agent/" style="font-size: 17.5px;">Agent</a> <a href="/tags/Android/" style="font-size: 20px;">Android</a> <a href="/tags/Embedding/" style="font-size: 10px;">Embedding</a> <a href="/tags/Gemini/" style="font-size: 15px;">Gemini</a> <a href="/tags/Hexo/" style="font-size: 10px;">Hexo</a> <a href="/tags/MCP/" style="font-size: 10px;">MCP</a> <a href="/tags/Memory/" style="font-size: 10px;">Memory</a> <a href="/tags/Python/" style="font-size: 17.5px;">Python</a> <a href="/tags/RAG/" style="font-size: 10px;">RAG</a> <a href="/tags/RxJava/" style="font-size: 10px;">RxJava</a> <a href="/tags/Vim/" style="font-size: 10px;">Vim</a> <a href="/tags/data-binding/" style="font-size: 10px;">data-binding</a> <a href="/tags/git/" style="font-size: 10px;">git</a> <a href="/tags/gradle/" style="font-size: 10px;">gradle</a> <a href="/tags/%E7%AC%94%E8%AE%B0/" style="font-size: 12.5px;">笔记</a>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">归档</h3>
+    <div class="widget">
+      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/12/">十二月 2026</a><span class="archive-list-count">4</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2016/02/">二月 2016</a><span class="archive-list-count">1</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2016/01/">一月 2016</a><span class="archive-list-count">1</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2015/12/">十二月 2015</a><span class="archive-list-count">3</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2015/11/">十一月 2015</a><span class="archive-list-count">2</span></li></ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap widget-list">
+    <h3 class="widget-title">链接</h3>
+    <div class="widget">
+      <ul>
+        
+          <li>
+            <a target="_blank" rel="noopener" href="http://tankcong.com/">聪记的博客</a>
+          </li>
+        
+          <li>
+            <a target="_blank" rel="noopener" href="http://siliwensong.com/">斯蒂文Siliwensong</a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+
+
+  
+  <div id="toTop" class="fa fa-chevron-up"></div>
+</aside>
+      
+    </div>
+    <footer id="footer">
+  
+  <div class="outer">
+    <div id="footer-info" class="inner">
+      &copy; 2015 - 2026 Vincent Zuo<br>
+      Powered by <a href="http://hexo.io/" target="_blank">Hexo</a>. Theme by <a target="_blank" rel="noopener" href="http://github.com/ppoffice">PPOffice</a>
+    </div>
+  </div>
+</footer>
+    
+
+
+
+ <script src="https://cdn.jsdelivr.net/npm/jquery@2.1.4/dist/jquery.min.js"></script>
+
+
+
+
+  
+<link rel="stylesheet" href="/fancybox/jquery.fancybox.css">
+
+  
+<script src="/fancybox/jquery.fancybox.pack.js"></script>
+
+
+
+
+<script src="/js/script.js"></script>
+
+
+  </div>
+</body>
+</html>

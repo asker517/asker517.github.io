@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  
+  <title>Android 开发者从 0 学 Agent（三）：零框架手写 Agentic RAG 私有知识库 | Vincent&#39;s Notebook</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="description" content="前两课的 Agent 只能依赖大模型预训练的通用知识和少量结构化备忘录。但在真实研发场景中，大模型不可能知道公司内部的发版规范、性能红线，或是我个人积累的 Android 踩坑笔记。 第 3 课的核心就是 RAG（Retrieval-Augmented Generation，检索增强生成）。同样坚持零框架、不装重型向量数据库，用纯 Python 写出完整的文档切片、向量化、余弦相似度检索和本地缓存">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Android 开发者从 0 学 Agent（三）：零框架手写 Agentic RAG 私有知识库">
+<meta property="og:url" content="https://asker517.github.io/2026/12/07/agent-lesson-03-agentic-rag/index.html">
+<meta property="og:site_name" content="Vincent&#39;s Notebook">
+<meta property="og:description" content="前两课的 Agent 只能依赖大模型预训练的通用知识和少量结构化备忘录。但在真实研发场景中，大模型不可能知道公司内部的发版规范、性能红线，或是我个人积累的 Android 踩坑笔记。 第 3 课的核心就是 RAG（Retrieval-Augmented Generation，检索增强生成）。同样坚持零框架、不装重型向量数据库，用纯 Python 写出完整的文档切片、向量化、余弦相似度检索和本地缓存">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-07T13:55:00.000Z">
+<meta property="article:modified_time" content="2026-12-14T10:07:39.758Z">
+<meta property="article:author" content="Vincent Zuo">
+<meta property="article:tag" content="AI">
+<meta property="article:tag" content="Agent">
+<meta property="article:tag" content="Embedding">
+<meta property="article:tag" content="Gemini">
+<meta property="article:tag" content="Python">
+<meta property="article:tag" content="RAG">
+<meta name="twitter:card" content="summary">
+  
+  
+    <link rel="icon" href="/img/favicon.png">
+  
+  
+ <link href="https://fonts.loli.net/css?family=Open+Sans:400italic,400,600&display=swap" rel="stylesheet" type="text/css">
+ <link href="https://fonts.loli.net/css?family=Source+Code+Pro&display=swap" rel="stylesheet" type="text/css">
+
+
+  
+<link rel="stylesheet" href="/css/style.css">
+
+  
+<link rel="stylesheet" href="/font-awesome/css/font-awesome.min.css">
+
+  
+
+  
+
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body>
+  <div id="container">
+    <header id="header">
+  <div id="header-main" class="header-inner">
+    <div class="outer">
+      <a href="/" id="logo"><i class="logo" style="background-image: url(/img/logo.png)"></i><span class="site-title">Vincent&#39;s Notebook</span></a>
+      <nav id="main-nav">
+        
+          <a class="main-nav-link" href="/.">Home</a>
+        
+          <a class="main-nav-link" href="/archives">Archives</a>
+        
+          <a class="main-nav-link" href="/categories">Categories</a>
+        
+          <a class="main-nav-link" href="/tags">Tags</a>
+        
+          <a class="main-nav-link" href="/about">About</a>
+        
+      </nav>
+      
+        <nav id="sub-nav">
+          <div class="profile" id="profile-nav">
+            <a id="profile-anchor" href="javascript:;"><img class="avatar" src="/img/avatar.png"><i class="fa fa-caret-down"></i></a>
+          </div>
+        </nav>
+      
+      <div id="search-form-wrap">
+        <form action="//google.com/search" method="get" accept-charset="UTF-8" class="search-form"><input type="search" name="q" class="search-form-input" placeholder="Search"><button type="submit" class="search-form-submit"> </button><input type="hidden" name="sitesearch" value="https://asker517.github.io"></form>
+      </div>
+    </div>
+  </div>
+  <div id="main-nav-mobile" class="header-sub header-inner">
+    <table class="menu outer">
+      <tr>
+        
+          <td><a class="main-nav-link" href="/.">Home</a></td>
+        
+          <td><a class="main-nav-link" href="/archives">Archives</a></td>
+        
+          <td><a class="main-nav-link" href="/categories">Categories</a></td>
+        
+          <td><a class="main-nav-link" href="/tags">Tags</a></td>
+        
+          <td><a class="main-nav-link" href="/about">About</a></td>
+        
+        <td>
+          <form action="//google.com/search" method="get" accept-charset="UTF-8" class="search-form"><input type="search" name="q" class="search-form-input" placeholder="Search"><input type="hidden" name="sitesearch" value="https://asker517.github.io"></form>
+        </td>
+      </tr>
+    </table>
+  </div>
+</header>
+
+    <div class="outer">
+      
+        <aside id="profile">
+  <div class="inner profile-inner">
+    <div class="base-info profile-block">
+      <img id="avatar" src="/img/avatar.png">
+      <h2 id="name">Vincent Zuo</h2>
+      <h3 id="title">Android Developer , Love Simple , Love Life &amp; Love My Girl Friend.</h3>
+      <span id="location"><i class="fa fa-map-marker"></i>Xi&#39;an, China</span>
+      <a id="follow" target="_blank" rel="noopener" href="https://github.com/asker517/">关注我</a>
+    </div>
+    <div class="article-info profile-block">
+      <div class="article-info-block">
+        11
+        <span>文章</span>
+      </div>
+      <div class="article-info-block">
+        17
+        <span>标签</span>
+      </div>
+    </div>
+    
+    <div class="contact-info profile-block">
+      <table class="contact-list">
+        <tr>
+          
+          <td><a href="https://github.com/asker517" target="_blank" title="github"><i class="fa fa-github"></i></a></td>
+          
+          <td><a href="http://weibo.com/asker517" target="_blank" title="weibo"><i class="fa fa-weibo"></i></a></td>
+          
+          <td><a href="http://wpa.qq.com/msgrd?v=3&uin=6781219&site=qq&menu=yes" target="_blank" title="qq"><i class="fa fa-qq"></i></a></td>
+          
+          <td><a href="https://twitter.com/AskerZuo" target="_blank" title="twitter"><i class="fa fa-twitter"></i></a></td>
+          
+        </tr>
+      </table>
+    </div>
+    
+    
+  </div>
+</aside>
+
+      
+      <section id="main"><article id="post-agent-lesson-03-agentic-rag" class="article article-type-post" itemscope itemprop="blogPost">
+  <div class="article-inner">
+    
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 class="article-title" itemprop="name">
+      Android 开发者从 0 学 Agent（三）：零框架手写 Agentic RAG 私有知识库
+    </h1>
+  
+
+        <div class="article-meta">
+          
+  <div class="article-date">
+    <i class="fa fa-calendar"></i>
+    <a href="/2026/12/07/agent-lesson-03-agentic-rag/">
+      <time datetime="2026-12-07T13:55:00.000Z" itemprop="datePublished">2026-12-07</time>
+    </a>
+  </div>
+
+
+          
+  <div class="article-category">
+  	<i class="fa fa-folder"></i>
+    <a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a>
+  </div>
+
+        </div>
+      </header>
+    
+    <div class="article-entry" itemprop="articleBody">
+      
+                
+        <p>前两课的 Agent 只能依赖大模型预训练的通用知识和少量结构化备忘录。但在真实研发场景中，大模型不可能知道公司内部的发版规范、性能红线，或是我个人积累的 Android 踩坑笔记。</p>
+<p>第 3 课的核心就是 <strong>RAG（Retrieval-Augmented Generation，检索增强生成）</strong>。同样坚持<strong>零框架、不装重型向量数据库</strong>，用纯 Python 写出完整的文档切片、向量化、余弦相似度检索和本地缓存，并更进一步实现 <strong>Agentic RAG</strong>。</p>
+<span id="more"></span>
+
+<h2 id="一、1-分钟看懂-RAG-的完整流水线"><a href="#一、1-分钟看懂-RAG-的完整流水线" class="headerlink" title="一、1 分钟看懂 RAG 的完整流水线"></a>一、1 分钟看懂 RAG 的完整流水线</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">Markdown 文档 ──▶ 切片 (Chunking) ──▶ 向量化 (Embedding) ──▶ 缓存到本地 JSON</span><br><span class="line">                                                                    │</span><br><span class="line">用户提问 ──▶ Agent 判断需要查库 ──▶ 问题向量化 ──▶ 余弦相似度 Top-K ◀─┘</span><br><span class="line">                                                        │</span><br><span class="line">                                                        ▼</span><br><span class="line">                                       把命中的段落作为 Tool 结果喂给 LLM 回答</span><br></pre></td></tr></table></figure>
+
+<p>拆解成 4 个非常容易理解的模块：</p>
+<ol>
+<li><strong>Chunking（文档切片）</strong>：类似 Android 的 <code>Paging</code>，把长 Markdown 切成约 <code>220</code> 字的小块，并在相邻块之间保留 <code>40</code> 字的 <code>overlap</code>（重叠），防止把关键句子从中间截断。</li>
+<li><strong>Embedding（向量化）</strong>：调用 <code>gemini-embedding-001</code>，把一段自然语言映射成代表“语义坐标”的浮点数列表 <code>list[float]</code>。意思相近的两句话即使字面完全不同，在向量空间里的夹角也会非常小。</li>
+<li><strong>Cosine Similarity（余弦相似度）</strong>：用不到 10 行纯 Python 计算查询向量与文档向量的夹角余弦值（越接近 <code>1.0</code> 越相关），排序取 Top-K。</li>
+<li><strong>本地缓存</strong>：把所有切片及其向量结果存入 <code>vector_index_cache.json</code>，首次构建后，后续启动秒加载。</li>
+</ol>
+<h2 id="二、普通-RAG-vs-Agentic-RAG-有什么区别？"><a href="#二、普通-RAG-vs-Agentic-RAG-有什么区别？" class="headerlink" title="二、普通 RAG vs Agentic RAG 有什么区别？"></a>二、普通 RAG vs Agentic RAG 有什么区别？</h2><ul>
+<li><strong>传统 RAG</strong>：机械流水线。不管用户问什么（哪怕只发一句“你好”），程序都固定先搜一遍向量库，再把检索结果硬塞进 Prompt。遇到跨文档、需要换关键词追问的复杂问题时效果很差。</li>
+<li><strong>Agentic RAG</strong>：<strong>把知识库检索封装成 Agent 的一个 Tool（<code>search_knowledge_base</code>）</strong>。由 Agent 自主决策：<ul>
+<li>日常闲聊？直接回答，不浪费检索开销。</li>
+<li>涉及内部规范或技术笔记？自动提炼查询词调用检索工具。</li>
+<li>复合问题一次没查全？自动拆分关键词，<strong>并行或分步多次调用</strong> <code>search_knowledge_base</code>，最后汇总答案并标明出处 <code>[来源: xxx.md]</code>。</li>
+</ul>
+</li>
+</ul>
+<h2 id="三、核心代码实现（纯-Python-零外部向量库依赖）"><a href="#三、核心代码实现（纯-Python-零外部向量库依赖）" class="headerlink" title="三、核心代码实现（纯 Python 零外部向量库依赖）"></a>三、核心代码实现（纯 Python 零外部向量库依赖）</h2><h3 id="1-带重叠的文档切片与余弦相似度"><a href="#1-带重叠的文档切片与余弦相似度" class="headerlink" title="1. 带重叠的文档切片与余弦相似度"></a>1. 带重叠的文档切片与余弦相似度</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> math</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">chunk_text</span>(<span class="params">text: <span class="built_in">str</span>, chunk_size: <span class="built_in">int</span> = <span class="number">220</span>, overlap: <span class="built_in">int</span> = <span class="number">40</span></span>) -&gt; <span class="built_in">list</span>[<span class="built_in">str</span>]:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;按字符长度切分文本，相邻块保留 overlap 个重叠字符。&quot;&quot;&quot;</span></span><br><span class="line">    cleaned = text.strip()</span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> cleaned:</span><br><span class="line">        <span class="keyword">return</span> []</span><br><span class="line"></span><br><span class="line">    chunks = []</span><br><span class="line">    start = <span class="number">0</span></span><br><span class="line">    <span class="keyword">while</span> start &lt; <span class="built_in">len</span>(cleaned):</span><br><span class="line">        end = start + chunk_size</span><br><span class="line">        chunks.append(cleaned[start:end])</span><br><span class="line">        <span class="keyword">if</span> end &gt;= <span class="built_in">len</span>(cleaned):</span><br><span class="line">            <span class="keyword">break</span></span><br><span class="line">        start = end - overlap</span><br><span class="line">    <span class="keyword">return</span> chunks</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">cosine_similarity</span>(<span class="params">vec_a: <span class="built_in">list</span>[<span class="built_in">float</span>], vec_b: <span class="built_in">list</span>[<span class="built_in">float</span>]</span>) -&gt; <span class="built_in">float</span>:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;计算两个向量的余弦相似度，范围 [-1, 1]。&quot;&quot;&quot;</span></span><br><span class="line">    dot = <span class="built_in">sum</span>(a * b <span class="keyword">for</span> a, b <span class="keyword">in</span> <span class="built_in">zip</span>(vec_a, vec_b))</span><br><span class="line">    norm_a = math.sqrt(<span class="built_in">sum</span>(a * a <span class="keyword">for</span> a <span class="keyword">in</span> vec_a))</span><br><span class="line">    norm_b = math.sqrt(<span class="built_in">sum</span>(b * b <span class="keyword">for</span> b <span class="keyword">in</span> vec_b))</span><br><span class="line">    <span class="keyword">if</span> norm_a == <span class="number">0</span> <span class="keyword">or</span> norm_b == <span class="number">0</span>:</span><br><span class="line">        <span class="keyword">return</span> <span class="number">0.0</span></span><br><span class="line">    <span class="keyword">return</span> dot / (norm_a * norm_b)</span><br></pre></td></tr></table></figure>
+
+<h3 id="2-轻量级本地向量库-SimpleVectorStore"><a href="#2-轻量级本地向量库-SimpleVectorStore" class="headerlink" title="2. 轻量级本地向量库 SimpleVectorStore"></a>2. 轻量级本地向量库 <code>SimpleVectorStore</code></h3><p>扫描 <code>docs/*.md</code>，批量调用 <code>client.models.embed_content</code> 构建索引并缓存到 JSON；查询时将用户 query 向量化后遍历计算相似度返回 Top-K：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">SimpleVectorStore</span>:</span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">_embed_texts</span>(<span class="params">self, texts: <span class="built_in">list</span>[<span class="built_in">str</span>]</span>) -&gt; <span class="built_in">list</span>[<span class="built_in">list</span>[<span class="built_in">float</span>]]:</span><br><span class="line">        response = client.models.embed_content(</span><br><span class="line">            model=EMBEDDING_MODEL,</span><br><span class="line">            contents=texts,</span><br><span class="line">        )</span><br><span class="line">        <span class="keyword">return</span> [<span class="built_in">list</span>(e.values) <span class="keyword">for</span> e <span class="keyword">in</span> response.embeddings]</span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">search</span>(<span class="params">self, query: <span class="built_in">str</span>, top_k: <span class="built_in">int</span> = <span class="number">3</span></span>) -&gt; <span class="built_in">list</span>[<span class="built_in">dict</span>]:</span><br><span class="line">        query_vec = <span class="variable language_">self</span>._embed_texts([query])[<span class="number">0</span>]</span><br><span class="line">        scored = []</span><br><span class="line">        <span class="keyword">for</span> rec <span class="keyword">in</span> <span class="variable language_">self</span>.records:</span><br><span class="line">            score = cosine_similarity(query_vec, rec[<span class="string">&quot;embedding&quot;</span>])</span><br><span class="line">            scored.append(&#123;</span><br><span class="line">                <span class="string">&quot;source&quot;</span>: rec[<span class="string">&quot;source&quot;</span>],</span><br><span class="line">                <span class="string">&quot;chunk_id&quot;</span>: rec[<span class="string">&quot;chunk_id&quot;</span>],</span><br><span class="line">                <span class="string">&quot;score&quot;</span>: <span class="built_in">round</span>(score, <span class="number">4</span>),</span><br><span class="line">                <span class="string">&quot;text&quot;</span>: rec[<span class="string">&quot;text&quot;</span>],</span><br><span class="line">            &#125;)</span><br><span class="line">        scored.sort(key=<span class="keyword">lambda</span> item: item[<span class="string">&quot;score&quot;</span>], reverse=<span class="literal">True</span>)</span><br><span class="line">        <span class="keyword">return</span> scored[:top_k]</span><br></pre></td></tr></table></figure>
+
+<h3 id="3-将检索能力封装为-Agent-工具"><a href="#3-将检索能力封装为-Agent-工具" class="headerlink" title="3. 将检索能力封装为 Agent 工具"></a>3. 将检索能力封装为 Agent 工具</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">search_knowledge_base</span>(<span class="params">query: <span class="built_in">str</span>, top_k: <span class="built_in">int</span> = <span class="number">3</span></span>) -&gt; <span class="built_in">dict</span>:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;在团队内部知识库中按语义检索相关规范和排查文档。&quot;&quot;&quot;</span></span><br><span class="line">    k = <span class="built_in">max</span>(<span class="number">1</span>, <span class="built_in">min</span>(top_k, <span class="number">5</span>))</span><br><span class="line">    hits = vector_store.search(query, top_k=k)</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;query&quot;</span>: query, <span class="string">&quot;results&quot;</span>: hits&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">list_knowledge_docs</span>() -&gt; <span class="built_in">dict</span>:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;列出知识库中目前收录的所有文档文件名。&quot;&quot;&quot;</span></span><br><span class="line">    files = <span class="built_in">sorted</span>(p.name <span class="keyword">for</span> p <span class="keyword">in</span> DOCS_DIR.glob(<span class="string">&quot;*.md&quot;</span>))</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;documents&quot;</span>: files&#125;</span><br></pre></td></tr></table></figure>
+
+<h2 id="四、4-个实战验证场景与课后扩展"><a href="#四、4-个实战验证场景与课后扩展" class="headerlink" title="四、4 个实战验证场景与课后扩展"></a>四、4 个实战验证场景与课后扩展</h2><p>跑通 <code>rag_agent.py</code> 后，依次测试了 4 个典型场景，直观感受到了语义检索与 Agent 自主决策的威力：</p>
+<ol>
+<li><strong>自主判断是否查库</strong>：提问“你好，帮我用一句话解释 Kotlin 的协程”，Agent 直接自然作答，<strong>没有</strong>触发 <code>search_knowledge_base</code>。</li>
+<li><strong>语义检索（非关键词字面匹配）</strong>：提问“我们 App 内存快爆的时候会自动做什么处理？”——文档里根本没有“快爆”二字，但 Embedding 精准命中了 <code>performance_playbook.md</code> 中关于 <code>Java 堆内存占用超过最大堆限制的 85% / MemGuard</code> 的段落。</li>
+<li><strong>跨文档多步检索</strong>：提问“周四几点封版？另外如果冷启动 950ms 算超标吗？”——Agent 自动分别检索发版规范和性能手册，并附上 <code>[来源: ...]</code> 引用标注。</li>
+<li><strong>接入自己的真实笔记（课后小挑战）</strong>：我在 <code>docs/</code> 下放入了自己平时整理的 4KB Android 开发笔记 <code>android_dev_notebook.md</code>（包含 Service 弹 Dialog、判断前后台运行、PopupWindow 按键响应等），在终端执行 <code>/reindex</code> 一键重建索引后，Agent 立刻能基于我自己的笔记精准回答问题！</li>
+</ol>
+<h2 id="五、第-3-课小结"><a href="#五、第-3-课小结" class="headerlink" title="五、第 3 课小结"></a>五、第 3 课小结</h2><p>亲手写完这 200 行代码后，对 RAG 彻底祛魅了：</p>
+<ul>
+<li>生产级向量数据库（Milvus、Qdrant、pgvector）解决的是<strong>百万级向量的近似检索效率（ANN）与分布式存储</strong>，而底层的数学本质就是今天写的 <strong>Chunking + Embedding + 相似度 Top-K</strong>。</li>
+<li>当把检索变成 Tool 放进 ReAct 循环，RAG 就从“死板查库”进化成了会自主思考检索策略的 <strong>Agentic RAG</strong>。</li>
+</ul>
+<p>下一课将迎来最结合 Android 老本行的一课：<strong>用 MCP 协议把工具彻底解耦，手写一个操控 ADB 的 Android 调试助手。</strong></p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://asker517.github.io/2026/12/07/agent-lesson-03-agentic-rag/" data-id="cuidb6nMLiEqlu5UygidoNvRK" class="article-share-link">分享到</a>
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/AI/" rel="tag">AI</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Agent/" rel="tag">Agent</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Embedding/" rel="tag">Embedding</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Gemini/" rel="tag">Gemini</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Python/" rel="tag">Python</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/RAG/" rel="tag">RAG</a></li></ul>
+
+    </footer>
+  </div>
+  
+    
+<nav id="article-nav">
+  
+    <a href="/2026/12/10/agent-lesson-04-mcp-android-adb/" id="article-nav-newer" class="article-nav-link-wrap">
+      <strong class="article-nav-caption">上一篇</strong>
+      <div class="article-nav-title">
+        
+          Android 开发者从 0 学 Agent（四）：用 MCP 协议打造 Android ADB 调试助手
+        
+      </div>
+    </a>
+  
+  
+    <a href="/2026/12/03/agent-lesson-02-memory-and-hitl/" id="article-nav-older" class="article-nav-link-wrap">
+      <strong class="article-nav-caption">下一篇</strong>
+      <div class="article-nav-title">Android 开发者从 0 学 Agent（二）：多轮对话记忆、上下文压缩与人工确认</div>
+    </a>
+  
+</nav>
+
+
+  
+</article>
+
+
+</section>
+      
+        <aside id="sidebar">
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">最新文章</h3>
+    <div class="widget">
+      <ul id="recent-post" class="">
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/10/agent-lesson-04-mcp-android-adb/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/10/agent-lesson-04-mcp-android-adb/" class="title">Android 开发者从 0 学 Agent（四）：用 MCP 协议打造 Android ADB 调试助手</a></p>
+              <p class="item-date"><time datetime="2026-12-10T14:30:00.000Z" itemprop="datePublished">2026-12-10</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/07/agent-lesson-03-agentic-rag/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/07/agent-lesson-03-agentic-rag/" class="title">Android 开发者从 0 学 Agent（三）：零框架手写 Agentic RAG 私有知识库</a></p>
+              <p class="item-date"><time datetime="2026-12-07T13:55:00.000Z" itemprop="datePublished">2026-12-07</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/03/agent-lesson-02-memory-and-hitl/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/03/agent-lesson-02-memory-and-hitl/" class="title">Android 开发者从 0 学 Agent（二）：多轮对话记忆、上下文压缩与人工确认</a></p>
+              <p class="item-date"><time datetime="2026-12-03T14:45:00.000Z" itemprop="datePublished">2026-12-03</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/02/agent-lesson-01-minimal-react-agent/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/02/agent-lesson-01-minimal-react-agent/" class="title">Android 开发者从 0 学 Agent（一）：零框架手写最小 ReAct Agent</a></p>
+              <p class="item-date"><time datetime="2026-12-02T13:40:00.000Z" itemprop="datePublished">2026-12-02</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2016/02/22/2016/" class="thumbnail">
+  
+    <span style="background-image:url(/res/2016.png)" alt="2016,Rebuild" class="thumbnail-image"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/%E9%9A%8F%E7%AC%94/">随笔</a></p>
+              <p class="item-title"><a href="/2016/02/22/2016/" class="title">2016,Rebuild</a></p>
+              <p class="item-date"><time datetime="2016-02-21T16:00:00.000Z" itemprop="datePublished">2016-02-22</time></p>
+            </div>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">分类</h3>
+    <div class="widget">
+      <ul class="category-list"><li class="category-list-item"><a class="category-list-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a><span class="category-list-count">4</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/Android%E7%AC%94%E8%AE%B0/">Android笔记</a><span class="category-list-count">2</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/Rx%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Rx学习笔记</a><span class="category-list-count">1</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/%E8%87%AA%E7%94%A8%E7%AC%94%E8%AE%B0/">自用笔记</a><span class="category-list-count">2</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/%E9%9A%8F%E7%AC%94/">随笔</a><span class="category-list-count">2</span></li></ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">标签</h3>
+    <div class="widget">
+      <ul class="tag-list" itemprop="keywords"><li class="tag-list-item"><a class="tag-list-link" href="/tags/ADB/" rel="tag">ADB</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/AI/" rel="tag">AI</a><span class="tag-list-count">4</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Agent/" rel="tag">Agent</a><span class="tag-list-count">4</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Android/" rel="tag">Android</a><span class="tag-list-count">5</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Embedding/" rel="tag">Embedding</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Gemini/" rel="tag">Gemini</a><span class="tag-list-count">3</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Hexo/" rel="tag">Hexo</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/MCP/" rel="tag">MCP</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Memory/" rel="tag">Memory</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Python/" rel="tag">Python</a><span class="tag-list-count">4</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/RAG/" rel="tag">RAG</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/RxJava/" rel="tag">RxJava</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Vim/" rel="tag">Vim</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/data-binding/" rel="tag">data-binding</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/git/" rel="tag">git</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/gradle/" rel="tag">gradle</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/%E7%AC%94%E8%AE%B0/" rel="tag">笔记</a><span class="tag-list-count">2</span></li></ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">标签云</h3>
+    <div class="widget tagcloud">
+      <a href="/tags/ADB/" style="font-size: 10px;">ADB</a> <a href="/tags/AI/" style="font-size: 17.5px;">AI</a> <a href="/tags/Agent/" style="font-size: 17.5px;">Agent</a> <a href="/tags/Android/" style="font-size: 20px;">Android</a> <a href="/tags/Embedding/" style="font-size: 10px;">Embedding</a> <a href="/tags/Gemini/" style="font-size: 15px;">Gemini</a> <a href="/tags/Hexo/" style="font-size: 10px;">Hexo</a> <a href="/tags/MCP/" style="font-size: 10px;">MCP</a> <a href="/tags/Memory/" style="font-size: 10px;">Memory</a> <a href="/tags/Python/" style="font-size: 17.5px;">Python</a> <a href="/tags/RAG/" style="font-size: 10px;">RAG</a> <a href="/tags/RxJava/" style="font-size: 10px;">RxJava</a> <a href="/tags/Vim/" style="font-size: 10px;">Vim</a> <a href="/tags/data-binding/" style="font-size: 10px;">data-binding</a> <a href="/tags/git/" style="font-size: 10px;">git</a> <a href="/tags/gradle/" style="font-size: 10px;">gradle</a> <a href="/tags/%E7%AC%94%E8%AE%B0/" style="font-size: 12.5px;">笔记</a>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">归档</h3>
+    <div class="widget">
+      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/12/">十二月 2026</a><span class="archive-list-count">4</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2016/02/">二月 2016</a><span class="archive-list-count">1</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2016/01/">一月 2016</a><span class="archive-list-count">1</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2015/12/">十二月 2015</a><span class="archive-list-count">3</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2015/11/">十一月 2015</a><span class="archive-list-count">2</span></li></ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap widget-list">
+    <h3 class="widget-title">链接</h3>
+    <div class="widget">
+      <ul>
+        
+          <li>
+            <a target="_blank" rel="noopener" href="http://tankcong.com/">聪记的博客</a>
+          </li>
+        
+          <li>
+            <a target="_blank" rel="noopener" href="http://siliwensong.com/">斯蒂文Siliwensong</a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+
+
+  
+  <div id="toTop" class="fa fa-chevron-up"></div>
+</aside>
+      
+    </div>
+    <footer id="footer">
+  
+  <div class="outer">
+    <div id="footer-info" class="inner">
+      &copy; 2015 - 2026 Vincent Zuo<br>
+      Powered by <a href="http://hexo.io/" target="_blank">Hexo</a>. Theme by <a target="_blank" rel="noopener" href="http://github.com/ppoffice">PPOffice</a>
+    </div>
+  </div>
+</footer>
+    
+
+
+
+ <script src="https://cdn.jsdelivr.net/npm/jquery@2.1.4/dist/jquery.min.js"></script>
+
+
+
+
+  
+<link rel="stylesheet" href="/fancybox/jquery.fancybox.css">
+
+  
+<script src="/fancybox/jquery.fancybox.pack.js"></script>
+
+
+
+
+<script src="/js/script.js"></script>
+
+
+  </div>
+</body>
+</html>

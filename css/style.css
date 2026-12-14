@@ -158,8 +158,6 @@ a:visited {
   clear: both;
 }
 .logo {
-  -webkit-background-size: cover;
-  -moz-background-size: cover;
   background-size: cover;
 }
 #container {
@@ -494,7 +492,6 @@ a:visited {
   height: 40px;
   padding: 0 30px 0 10px;
   line-height: 40px;
-  -webkit-border-radius: 21px;
   border-radius: 21px;
 }
 #search-form-wrap .search-form .search-form-input::-webkit-search-results-decoration,
@@ -564,7 +561,6 @@ a:visited {
   margin-right: 15px;
   height: 32px;
   line-height: 32px;
-  -webkit-border-radius: 16px;
   border-radius: 16px;
 }
 @media screen and (max-width: 559px) {
@@ -647,7 +643,6 @@ a:visited {
   text-align: center;
   margin: 20px auto 10px;
   background: #38b7ea;
-  -webkit-border-radius: 20px;
   border-radius: 20px;
   -webkit-transition: 0.2s ease;
   -moz-transition: 0.2s ease;
@@ -715,7 +710,6 @@ a:visited {
   padding: 5px 15px;
   position: absolute;
   white-space: nowrap;
-  -webkit-border-radius: 2px;
   border-radius: 2px;
   text-transform: uppercase;
   -webkit-box-shadow: 0 0 2px rgba(0,0,0,0.2);
@@ -968,7 +962,6 @@ a.article-title:hover {
   display: inline-block;
   line-height: 1em;
   padding: 6px 15px;
-  -webkit-border-radius: 15px;
   border-radius: 15px;
   background: #f5f8f9;
   color: #999;
@@ -1052,7 +1045,6 @@ a.article-title:hover {
     margin-top: -4px;
     margin-left: -4px;
     content: "";
-    -webkit-border-radius: 50%;
     border-radius: 50%;
     background: #787c81;
   }
@@ -1111,7 +1103,6 @@ a.article-title:hover {
   background: #fff;
   -webkit-box-shadow: 0px 2px 2px rgba(0,0,0,0.1);
   box-shadow: 0px 2px 2px rgba(0,0,0,0.1);
-  -webkit-border-radius: 3px;
   border-radius: 3px;
   margin-left: -145px;
   overflow: hidden;
@@ -1131,7 +1122,6 @@ a.article-title:hover {
   color: #565a5f;
   outline: none;
   border: 1px solid #eceff2;
-  -webkit-border-radius: 3px 3px 0 0;
   border-radius: 3px 3px 0 0;
   height: 36px;
   line-height: 36px;
@@ -1147,7 +1137,6 @@ a.article-title:hover {
 .article-share-links:after {
   clear: both;
 }
-.article-share-weibo,
 .article-share-twitter,
 .article-share-facebook,
 .article-share-pinterest,
@@ -1160,7 +1149,6 @@ a.article-title:hover {
   color: #999;
   text-shadow: 0 1px #fff;
 }
-.article-share-weibo:before,
 .article-share-twitter:before,
 .article-share-facebook:before,
 .article-share-pinterest:before,
@@ -1175,16 +1163,11 @@ a.article-title:hover {
   margin-left: -10px;
   text-align: center;
 }
-.article-share-weibo:hover,
 .article-share-twitter:hover,
 .article-share-facebook:hover,
 .article-share-pinterest:hover,
 .article-share-google:hover {
   color: #fff;
-}
-.article-share-weibo:hover {
-  background: #e0001c;
-  text-shadow: 0 1px #b30016;
 }
 .article-share-twitter:hover {
   background: #00aced;
@@ -1230,7 +1213,6 @@ a.article-title:hover {
   background: #f9f9f9;
   margin: 2em 0 0 0.2em;
   padding: 1em;
-  -webkit-border-radius: 0px;
   border-radius: 0px;
 }
 .toc-article .toc-title {
@@ -1388,8 +1370,6 @@ ol.toc {
 }
 .archive-article-thumbnail .thumbnail .thumbnail-image {
   position: absolute;
-  -webkit-background-size: cover;
-  -moz-background-size: cover;
   background-size: cover;
   background-position: center;
 }
@@ -1489,7 +1469,6 @@ ol.toc {
   line-height: 32px;
   text-align: center;
   display: inline-block;
-  -webkit-border-radius: 2px;
   border-radius: 2px;
 }
 #page-nav a {
@@ -1897,7 +1876,6 @@ pre .javascript .function {
   font-size: 32px;
   line-height: 64px;
   background: #565a5f;
-  -webkit-border-radius: 4px;
   border-radius: 4px;
 }
 @media screen and (min-width: 560px) and (max-width: 799px) {
@@ -1957,15 +1935,11 @@ pre .javascript .function {
 }
 #recent-post li .item-thumbnail .thumbnail .thumbnail-image {
   position: absolute;
-  -webkit-background-size: cover;
-  -moz-background-size: cover;
   background-size: cover;
   background-position: center;
 }
 #recent-post li .item-thumbnail .thumbnail .thumbnail-none {
   background-image: url("images/thumb-default-small.png");
-  -webkit-background-size: 100% 100%;
-  -moz-background-size: 100% 100%;
   background-size: 100% 100%;
 }
 #recent-post li .item-inner a,

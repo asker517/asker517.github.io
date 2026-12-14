@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  
+  <title>Android 开发者从 0 学 Agent（四）：用 MCP 协议打造 Android ADB 调试助手 | Vincent&#39;s Notebook</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="description" content="回头看前 3 课，所有工具函数（查天气、记备忘录、搜知识库）都硬编码在 Agent 自己的代码里。如果我们写了一套顺手的 Android ADB 调试工具，既想给自己写的 Gemini Agent 用，又想直接插到 Cursor、Claude Desktop 或其他 AI IDE 里复用，难道每换一个宿主都要复制粘贴一遍代码吗？ 第 4 课通过业界标准协议 MCP（Model Context Pr">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Android 开发者从 0 学 Agent（四）：用 MCP 协议打造 Android ADB 调试助手">
+<meta property="og:url" content="https://asker517.github.io/2026/12/10/agent-lesson-04-mcp-android-adb/index.html">
+<meta property="og:site_name" content="Vincent&#39;s Notebook">
+<meta property="og:description" content="回头看前 3 课，所有工具函数（查天气、记备忘录、搜知识库）都硬编码在 Agent 自己的代码里。如果我们写了一套顺手的 Android ADB 调试工具，既想给自己写的 Gemini Agent 用，又想直接插到 Cursor、Claude Desktop 或其他 AI IDE 里复用，难道每换一个宿主都要复制粘贴一遍代码吗？ 第 4 课通过业界标准协议 MCP（Model Context Pr">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-10T14:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-14T10:07:39.763Z">
+<meta property="article:author" content="Vincent Zuo">
+<meta property="article:tag" content="ADB">
+<meta property="article:tag" content="AI">
+<meta property="article:tag" content="Agent">
+<meta property="article:tag" content="Android">
+<meta property="article:tag" content="MCP">
+<meta property="article:tag" content="Python">
+<meta name="twitter:card" content="summary">
+  
+  
+    <link rel="icon" href="/img/favicon.png">
+  
+  
+ <link href="https://fonts.loli.net/css?family=Open+Sans:400italic,400,600&display=swap" rel="stylesheet" type="text/css">
+ <link href="https://fonts.loli.net/css?family=Source+Code+Pro&display=swap" rel="stylesheet" type="text/css">
+
+
+  
+<link rel="stylesheet" href="/css/style.css">
+
+  
+<link rel="stylesheet" href="/font-awesome/css/font-awesome.min.css">
+
+  
+
+  
+
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body>
+  <div id="container">
+    <header id="header">
+  <div id="header-main" class="header-inner">
+    <div class="outer">
+      <a href="/" id="logo"><i class="logo" style="background-image: url(/img/logo.png)"></i><span class="site-title">Vincent&#39;s Notebook</span></a>
+      <nav id="main-nav">
+        
+          <a class="main-nav-link" href="/.">Home</a>
+        
+          <a class="main-nav-link" href="/archives">Archives</a>
+        
+          <a class="main-nav-link" href="/categories">Categories</a>
+        
+          <a class="main-nav-link" href="/tags">Tags</a>
+        
+          <a class="main-nav-link" href="/about">About</a>
+        
+      </nav>
+      
+        <nav id="sub-nav">
+          <div class="profile" id="profile-nav">
+            <a id="profile-anchor" href="javascript:;"><img class="avatar" src="/img/avatar.png"><i class="fa fa-caret-down"></i></a>
+          </div>
+        </nav>
+      
+      <div id="search-form-wrap">
+        <form action="//google.com/search" method="get" accept-charset="UTF-8" class="search-form"><input type="search" name="q" class="search-form-input" placeholder="Search"><button type="submit" class="search-form-submit"> </button><input type="hidden" name="sitesearch" value="https://asker517.github.io"></form>
+      </div>
+    </div>
+  </div>
+  <div id="main-nav-mobile" class="header-sub header-inner">
+    <table class="menu outer">
+      <tr>
+        
+          <td><a class="main-nav-link" href="/.">Home</a></td>
+        
+          <td><a class="main-nav-link" href="/archives">Archives</a></td>
+        
+          <td><a class="main-nav-link" href="/categories">Categories</a></td>
+        
+          <td><a class="main-nav-link" href="/tags">Tags</a></td>
+        
+          <td><a class="main-nav-link" href="/about">About</a></td>
+        
+        <td>
+          <form action="//google.com/search" method="get" accept-charset="UTF-8" class="search-form"><input type="search" name="q" class="search-form-input" placeholder="Search"><input type="hidden" name="sitesearch" value="https://asker517.github.io"></form>
+        </td>
+      </tr>
+    </table>
+  </div>
+</header>
+
+    <div class="outer">
+      
+        <aside id="profile">
+  <div class="inner profile-inner">
+    <div class="base-info profile-block">
+      <img id="avatar" src="/img/avatar.png">
+      <h2 id="name">Vincent Zuo</h2>
+      <h3 id="title">Android Developer , Love Simple , Love Life &amp; Love My Girl Friend.</h3>
+      <span id="location"><i class="fa fa-map-marker"></i>Xi&#39;an, China</span>
+      <a id="follow" target="_blank" rel="noopener" href="https://github.com/asker517/">关注我</a>
+    </div>
+    <div class="article-info profile-block">
+      <div class="article-info-block">
+        11
+        <span>文章</span>
+      </div>
+      <div class="article-info-block">
+        17
+        <span>标签</span>
+      </div>
+    </div>
+    
+    <div class="contact-info profile-block">
+      <table class="contact-list">
+        <tr>
+          
+          <td><a href="https://github.com/asker517" target="_blank" title="github"><i class="fa fa-github"></i></a></td>
+          
+          <td><a href="http://weibo.com/asker517" target="_blank" title="weibo"><i class="fa fa-weibo"></i></a></td>
+          
+          <td><a href="http://wpa.qq.com/msgrd?v=3&uin=6781219&site=qq&menu=yes" target="_blank" title="qq"><i class="fa fa-qq"></i></a></td>
+          
+          <td><a href="https://twitter.com/AskerZuo" target="_blank" title="twitter"><i class="fa fa-twitter"></i></a></td>
+          
+        </tr>
+      </table>
+    </div>
+    
+    
+  </div>
+</aside>
+
+      
+      <section id="main"><article id="post-agent-lesson-04-mcp-android-adb" class="article article-type-post" itemscope itemprop="blogPost">
+  <div class="article-inner">
+    
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 class="article-title" itemprop="name">
+      Android 开发者从 0 学 Agent（四）：用 MCP 协议打造 Android ADB 调试助手
+    </h1>
+  
+
+        <div class="article-meta">
+          
+  <div class="article-date">
+    <i class="fa fa-calendar"></i>
+    <a href="/2026/12/10/agent-lesson-04-mcp-android-adb/">
+      <time datetime="2026-12-10T14:30:00.000Z" itemprop="datePublished">2026-12-10</time>
+    </a>
+  </div>
+
+
+          
+  <div class="article-category">
+  	<i class="fa fa-folder"></i>
+    <a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a>
+  </div>
+
+        </div>
+      </header>
+    
+    <div class="article-entry" itemprop="articleBody">
+      
+                
+        <p>回头看前 3 课，所有工具函数（查天气、记备忘录、搜知识库）都<strong>硬编码在 Agent 自己的代码里</strong>。如果我们写了一套顺手的 Android ADB 调试工具，既想给自己写的 Gemini Agent 用，又想直接插到 Cursor、Claude Desktop 或其他 AI IDE 里复用，难道每换一个宿主都要复制粘贴一遍代码吗？</p>
+<p>第 4 课通过业界标准协议 <strong>MCP（Model Context Protocol）</strong> 彻底解决工具解耦问题，并结合我的 Android 本行，亲手写了一个跨进程的 <strong>Android ADB 调试助手</strong>。</p>
+<span id="more"></span>
+
+<h2 id="一、用-Android-的-AIDL-秒懂-MCP-架构"><a href="#一、用-Android-的-AIDL-秒懂-MCP-架构" class="headerlink" title="一、用 Android 的 AIDL 秒懂 MCP 架构"></a>一、用 Android 的 AIDL 秒懂 MCP 架构</h2><p><strong>MCP（Model Context Protocol）</strong> 就是 AI 时代的 <strong>AIDL &#x2F; USB-C 标准接口</strong>。它把“Agent 大脑”和“外部工具”彻底拆成两个独立进程，通过标准 JSON-RPC 通信：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">┌─────────────────────────────────────┐         ┌──────────────────────────────────────┐</span><br><span class="line">│   MCP Client + Gemini Agent (进程A)  │         │   Android ADB MCP Server (进程B)     │</span><br><span class="line">│   mcp_agent.py                      │         │   android_mcp_server.py              │</span><br><span class="line">│                                     │  stdio  │                                      │</span><br><span class="line">│  · 一行 adb 代码都没有               │ ◀═════▶ │  · 一行 Gemini / LLM 代码都没有       │</span><br><span class="line">│  · list_tools() 动态发现工具清单     │ JSONRPC │  · 用 @mcp.tool() 暴露 ADB 工具      │</span><br><span class="line">│  · call_tool() 跨进程调用            │         │  · 自动调用本机 Android SDK 的 adb    │</span><br><span class="line">└─────────────────────────────────────┘         └──────────────────────────────────────┘</span><br></pre></td></tr></table></figure>
+
+<p>这种架构最大的魅力在于<strong>热插拔与跨客户端复用</strong>：今天写的 <code>android_mcp_server.py</code> 是一个标准 MCP Server，以后不改一行代码就能接入任何支持 MCP 的 AI 客户端。</p>
+<h2 id="二、服务端实现：android-mcp-server-py"><a href="#二、服务端实现：android-mcp-server-py" class="headerlink" title="二、服务端实现：android_mcp_server.py"></a>二、服务端实现：<code>android_mcp_server.py</code></h2><p>基于官方 MCP Python SDK v2 的 <code>MCPServer</code>，通过 <code>@mcp.tool()</code> 装饰器对外暴露工具（体感极像 Retrofit 或 AIDL 接口声明）。</p>
+<p>我首先实现了 5 个 Android 日常开发高频工具：</p>
+<ul>
+<li><code>list_android_devices</code>：列出已连接的真机或模拟器</li>
+<li><code>get_device_info</code>：查询品牌、型号、Android 版本、SDK API Level、分辨率和电量</li>
+<li><code>get_current_activity</code>：通过 <code>dumpsys activity activities</code> 定位当前前台 App 与 Activity</li>
+<li><code>list_installed_packages</code>：按关键字过滤第三方应用包名</li>
+<li><code>read_logcat_errors</code>：拉取最近 Error 级 logcat（配合 <code>-d</code> 非阻塞模式与行数上限），让 Gemini 直接帮忙诊断崩溃</li>
+</ul>
+<p>核心封装片段如下：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> mcp.server.mcpserver <span class="keyword">import</span> MCPServer</span><br><span class="line"><span class="keyword">import</span> subprocess</span><br><span class="line"><span class="keyword">import</span> sys</span><br><span class="line"></span><br><span class="line">mcp = MCPServer(<span class="string">&quot;android-adb-assistant&quot;</span>)</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">_run_adb</span>(<span class="params">args: <span class="built_in">list</span>[<span class="built_in">str</span>], serial: <span class="built_in">str</span> = <span class="string">&quot;&quot;</span>, timeout: <span class="built_in">int</span> = <span class="number">10</span></span>) -&gt; <span class="built_in">dict</span>:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;安全执行 adb 子命令（使用参数列表而非 shell=True，防止命令注入）。&quot;&quot;&quot;</span></span><br><span class="line">    adb_bin = _find_adb()</span><br><span class="line">    cmd = [adb_bin]</span><br><span class="line">    <span class="keyword">if</span> serial.strip():</span><br><span class="line">        cmd.extend([<span class="string">&quot;-s&quot;</span>, serial.strip()])</span><br><span class="line">    cmd.extend(args)</span><br><span class="line"></span><br><span class="line">    proc = subprocess.run(cmd, capture_output=<span class="literal">True</span>, text=<span class="literal">True</span>, timeout=timeout, check=<span class="literal">False</span>)</span><br><span class="line">    <span class="keyword">if</span> proc.returncode != <span class="number">0</span>:</span><br><span class="line">        <span class="keyword">return</span> &#123;<span class="string">&quot;ok&quot;</span>: <span class="literal">False</span>, <span class="string">&quot;error&quot;</span>: (proc.stderr <span class="keyword">or</span> proc.stdout).strip()&#125;</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;ok&quot;</span>: <span class="literal">True</span>, <span class="string">&quot;output&quot;</span>: proc.stdout.strip()&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> __name__ == <span class="string">&quot;__main__&quot;</span>:</span><br><span class="line">    <span class="comment"># ⚠️ 日志必须写到 stderr，绝不能污染 stdout！</span></span><br><span class="line">    <span class="built_in">print</span>(<span class="string">&quot;[android-adb-mcp] MCP Server 正在通过 stdio 启动...&quot;</span>, file=sys.stderr)</span><br><span class="line">    mcp.run(transport=<span class="string">&quot;stdio&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<h3 id="两个必须牢记的工程避坑点"><a href="#两个必须牢记的工程避坑点" class="headerlink" title="两个必须牢记的工程避坑点"></a>两个必须牢记的工程避坑点</h3><ol>
+<li><strong>绝不能在 <code>stdio</code> 模式下用 <code>print()</code> 打日志</strong>：<code>stdout</code> 专门用于收发 JSON-RPC 协议帧，任何普通 <code>print()</code> 都会把协议流冲坏导致通信失败，调试日志必须输出到 <code>sys.stderr</code>。</li>
+<li><strong>严防命令注入</strong>：始终用 <code>subprocess.run(cmd_list, shell=False)</code> 传参列表，绝不把大模型传来的字符串直接拼接到 shell 命令里执行。</li>
+</ol>
+<h2 id="三、客户端实现：mcp-agent-py"><a href="#三、客户端实现：mcp-agent-py" class="headerlink" title="三、客户端实现：mcp_agent.py"></a>三、客户端实现：<code>mcp_agent.py</code></h2><p>客户端文件里<strong>一行 ADB 代码都没有</strong>，完整生命周期非常清晰：</p>
+<ol>
+<li><code>stdio_client(server_params)</code> 拉起 MCP Server 子进程；</li>
+<li><code>await session.initialize()</code> 完成协议握手；</li>
+<li><code>await session.list_tools()</code> <strong>动态拉取</strong> Server 暴露的所有工具及 JSON Schema；</li>
+<li>把 MCP 的 Tool Schema 转换成 Gemini 的 <code>types.FunctionDeclaration</code>；</li>
+<li>当 Gemini 决定调用工具时，通过 <code>await session.call_tool(func_name, arguments=func_args)</code> 跨进程执行，并把结果喂回模型。</li>
+</ol>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">_mcp_tools_to_gemini_tool</span>(<span class="params">mcp_tools</span>) -&gt; types.Tool:</span><br><span class="line">    declarations = []</span><br><span class="line">    <span class="keyword">for</span> tool <span class="keyword">in</span> mcp_tools:</span><br><span class="line">        schema = <span class="built_in">getattr</span>(tool, <span class="string">&quot;input_schema&quot;</span>, <span class="literal">None</span>) <span class="keyword">or</span> <span class="built_in">getattr</span>(tool, <span class="string">&quot;inputSchema&quot;</span>, <span class="literal">None</span>)</span><br><span class="line">        declarations.append(</span><br><span class="line">            types.FunctionDeclaration(</span><br><span class="line">                name=tool.name,</span><br><span class="line">                description=tool.description <span class="keyword">or</span> <span class="string">&quot;&quot;</span>,</span><br><span class="line">                parameters_json_schema=schema,</span><br><span class="line">            )</span><br><span class="line">        )</span><br><span class="line">    <span class="keyword">return</span> types.Tool(function_declarations=declarations)</span><br></pre></td></tr></table></figure>
+
+<blockquote>
+<p>另外一个小细节：<code>google-genai</code> 的 <code>generate_content</code> 是同步网络调用，在 <code>async def chat()</code> 中用 <code>await asyncio.to_thread(...)</code> 放进后台线程执行，避免阻塞 <code>asyncio</code> 事件循环（就像 Android 里不能阻塞主线程一样）。</p>
+</blockquote>
+<h2 id="四、热插拔挑战-真实踩坑复盘：open-url-on-device"><a href="#四、热插拔挑战-真实踩坑复盘：open-url-on-device" class="headerlink" title="四、热插拔挑战 &amp; 真实踩坑复盘：open_url_on_device"></a>四、热插拔挑战 &amp; 真实踩坑复盘：<code>open_url_on_device</code></h2><p>为了亲身体验 MCP 解耦的威力，我在课后挑战中<strong>只修改了 <code>android_mcp_server.py</code>，完全没碰 <code>mcp_agent.py</code> 一行代码</strong>，新增了一个让手机打开指定网页或 DeepLink 的工具 <code>open_url_on_device</code>。</p>
+<p>第一次写完测试让它打开 <code>https://www.baidu.com</code> 时，ADB 提示解析 URL 出错，排查后发现了 3 个有意思的小笔误：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># ❌ 初版报错写法：</span></span><br><span class="line"><span class="comment"># 1) url 误传给了 serial（被拼成了 adb -s https://www.baidu.com）</span></span><br><span class="line"><span class="comment"># 2) -l 写错了，指定 Intent Action 应该是 -a</span></span><br><span class="line"><span class="comment"># 3) &quot;ndroid.intent.action.VIEW&quot; 漏了开头的 a</span></span><br><span class="line">res = _run_adb(</span><br><span class="line">    [<span class="string">&quot;shell&quot;</span>, <span class="string">&quot;am&quot;</span>, <span class="string">&quot;start&quot;</span>, <span class="string">&quot;-l&quot;</span>, <span class="string">&quot;ndroid.intent.action.VIEW&quot;</span>, <span class="string">&quot;-d&quot;</span>], serial=url</span><br><span class="line">)</span><br></pre></td></tr></table></figure>
+
+<p>同时还顺带学到了一个 <strong>Android ADB 的隐蔽坑</strong>：<code>adb shell</code> 会把参数传给手机内部的 <code>sh</code> 再解析一次，如果 URL 或 DeepLink 里带有 <code>&amp;</code>（如 <code>https://example.com?a=1&amp;b=2</code>），手机 shell 会把 <code>&amp;</code> 当成后台运行符截断地址！用标准库 <code>shlex.quote(url)</code> 包一层即可彻底避免：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@mcp.tool()</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">open_url_on_device</span>(<span class="params">url: <span class="built_in">str</span>, serial: <span class="built_in">str</span> = <span class="string">&quot;&quot;</span></span>) -&gt; <span class="built_in">dict</span>:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;在 Android 设备上通过 Intent 打开指定网页 URL 或 DeepLink。&quot;&quot;&quot;</span></span><br><span class="line">    res = _run_adb(</span><br><span class="line">        [</span><br><span class="line">            <span class="string">&quot;shell&quot;</span>, <span class="string">&quot;am&quot;</span>, <span class="string">&quot;start&quot;</span>,</span><br><span class="line">            <span class="string">&quot;-a&quot;</span>, <span class="string">&quot;android.intent.action.VIEW&quot;</span>,</span><br><span class="line">            <span class="string">&quot;-d&quot;</span>, shlex.quote(url),</span><br><span class="line">        ],</span><br><span class="line">        serial=serial,</span><br><span class="line">    )</span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> res[<span class="string">&quot;ok&quot;</span>]:</span><br><span class="line">        <span class="keyword">return</span> res</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;ok&quot;</span>: <span class="literal">True</span>, <span class="string">&quot;url&quot;</span>: url, <span class="string">&quot;output&quot;</span>: res[<span class="string">&quot;output&quot;</span>]&#125;</span><br></pre></td></tr></table></figure>
+
+<p>改完重新启动 <code>mcp_agent.py</code>，终端立刻打印：<code>✅ MCP 连接成功！动态发现 6 个工具</code>，一句“帮我打开 <a target="_blank" rel="noopener" href="https://www.baidu.com”直接唤起了手机浏览器——真正体会到了标准协议热插拔的爽感!/">https://www.baidu.com”直接唤起了手机浏览器——真正体会到了标准协议热插拔的爽感！</a></p>
+<h2 id="五、四课阶段小结与后续方向"><a href="#五、四课阶段小结与后续方向" class="headerlink" title="五、四课阶段小结与后续方向"></a>五、四课阶段小结与后续方向</h2><p>走到第 4 课，从 0 到 1 亲手打通了现代 Agent 开发的四大核心支柱：</p>
+<ol>
+<li><strong>ReAct Loop &amp; Function Calling</strong>（第 1 课）</li>
+<li><strong>Memory、上下文压缩与 Human-in-the-Loop</strong>（第 2 课）</li>
+<li><strong>Agentic RAG 语义检索</strong>（第 3 课）</li>
+<li><strong>MCP 跨进程工具解耦 + Android ADB 实战</strong>（第 4 课）</li>
+</ol>
+<p>接下来计划继续往进阶方向探索：<strong>多智能体协作（Multi-Agent）、生产级编排框架（Google ADK &#x2F; LangGraph）、Agent 评测体系（Evals）</strong>，以及把这些能力进一步反哺到 Android 端侧场景中。</p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://asker517.github.io/2026/12/10/agent-lesson-04-mcp-android-adb/" data-id="cuiduRCjvwggrwg6Mmm908vpM" class="article-share-link">分享到</a>
+      
+      
+  <ul class="article-tag-list" itemprop="keywords"><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/ADB/" rel="tag">ADB</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/AI/" rel="tag">AI</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Agent/" rel="tag">Agent</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Android/" rel="tag">Android</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/MCP/" rel="tag">MCP</a></li><li class="article-tag-list-item"><a class="article-tag-list-link" href="/tags/Python/" rel="tag">Python</a></li></ul>
+
+    </footer>
+  </div>
+  
+    
+<nav id="article-nav">
+  
+  
+    <a href="/2026/12/07/agent-lesson-03-agentic-rag/" id="article-nav-older" class="article-nav-link-wrap">
+      <strong class="article-nav-caption">下一篇</strong>
+      <div class="article-nav-title">Android 开发者从 0 学 Agent（三）：零框架手写 Agentic RAG 私有知识库</div>
+    </a>
+  
+</nav>
+
+
+  
+</article>
+
+
+</section>
+      
+        <aside id="sidebar">
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">最新文章</h3>
+    <div class="widget">
+      <ul id="recent-post" class="">
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/10/agent-lesson-04-mcp-android-adb/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/10/agent-lesson-04-mcp-android-adb/" class="title">Android 开发者从 0 学 Agent（四）：用 MCP 协议打造 Android ADB 调试助手</a></p>
+              <p class="item-date"><time datetime="2026-12-10T14:30:00.000Z" itemprop="datePublished">2026-12-10</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/07/agent-lesson-03-agentic-rag/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/07/agent-lesson-03-agentic-rag/" class="title">Android 开发者从 0 学 Agent（三）：零框架手写 Agentic RAG 私有知识库</a></p>
+              <p class="item-date"><time datetime="2026-12-07T13:55:00.000Z" itemprop="datePublished">2026-12-07</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/03/agent-lesson-02-memory-and-hitl/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/03/agent-lesson-02-memory-and-hitl/" class="title">Android 开发者从 0 学 Agent（二）：多轮对话记忆、上下文压缩与人工确认</a></p>
+              <p class="item-date"><time datetime="2026-12-03T14:45:00.000Z" itemprop="datePublished">2026-12-03</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2026/12/02/agent-lesson-01-minimal-react-agent/" class="thumbnail">
+  
+    <span class="thumbnail-image thumbnail-none"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a></p>
+              <p class="item-title"><a href="/2026/12/02/agent-lesson-01-minimal-react-agent/" class="title">Android 开发者从 0 学 Agent（一）：零框架手写最小 ReAct Agent</a></p>
+              <p class="item-date"><time datetime="2026-12-02T13:40:00.000Z" itemprop="datePublished">2026-12-02</time></p>
+            </div>
+          </li>
+        
+          <li>
+            
+            <div class="item-thumbnail">
+              <a href="/2016/02/22/2016/" class="thumbnail">
+  
+    <span style="background-image:url(/res/2016.png)" alt="2016,Rebuild" class="thumbnail-image"></span>
+  
+</a>
+            </div>
+            
+            <div class="item-inner">
+              <p class="item-category"><a class="article-category-link" href="/categories/%E9%9A%8F%E7%AC%94/">随笔</a></p>
+              <p class="item-title"><a href="/2016/02/22/2016/" class="title">2016,Rebuild</a></p>
+              <p class="item-date"><time datetime="2016-02-21T16:00:00.000Z" itemprop="datePublished">2016-02-22</time></p>
+            </div>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">分类</h3>
+    <div class="widget">
+      <ul class="category-list"><li class="category-list-item"><a class="category-list-link" href="/categories/Agent%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Agent学习笔记</a><span class="category-list-count">4</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/Android%E7%AC%94%E8%AE%B0/">Android笔记</a><span class="category-list-count">2</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/Rx%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">Rx学习笔记</a><span class="category-list-count">1</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/%E8%87%AA%E7%94%A8%E7%AC%94%E8%AE%B0/">自用笔记</a><span class="category-list-count">2</span></li><li class="category-list-item"><a class="category-list-link" href="/categories/%E9%9A%8F%E7%AC%94/">随笔</a><span class="category-list-count">2</span></li></ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">标签</h3>
+    <div class="widget">
+      <ul class="tag-list" itemprop="keywords"><li class="tag-list-item"><a class="tag-list-link" href="/tags/ADB/" rel="tag">ADB</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/AI/" rel="tag">AI</a><span class="tag-list-count">4</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Agent/" rel="tag">Agent</a><span class="tag-list-count">4</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Android/" rel="tag">Android</a><span class="tag-list-count">5</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Embedding/" rel="tag">Embedding</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Gemini/" rel="tag">Gemini</a><span class="tag-list-count">3</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Hexo/" rel="tag">Hexo</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/MCP/" rel="tag">MCP</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Memory/" rel="tag">Memory</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Python/" rel="tag">Python</a><span class="tag-list-count">4</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/RAG/" rel="tag">RAG</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/RxJava/" rel="tag">RxJava</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/Vim/" rel="tag">Vim</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/data-binding/" rel="tag">data-binding</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/git/" rel="tag">git</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/gradle/" rel="tag">gradle</a><span class="tag-list-count">1</span></li><li class="tag-list-item"><a class="tag-list-link" href="/tags/%E7%AC%94%E8%AE%B0/" rel="tag">笔记</a><span class="tag-list-count">2</span></li></ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">标签云</h3>
+    <div class="widget tagcloud">
+      <a href="/tags/ADB/" style="font-size: 10px;">ADB</a> <a href="/tags/AI/" style="font-size: 17.5px;">AI</a> <a href="/tags/Agent/" style="font-size: 17.5px;">Agent</a> <a href="/tags/Android/" style="font-size: 20px;">Android</a> <a href="/tags/Embedding/" style="font-size: 10px;">Embedding</a> <a href="/tags/Gemini/" style="font-size: 15px;">Gemini</a> <a href="/tags/Hexo/" style="font-size: 10px;">Hexo</a> <a href="/tags/MCP/" style="font-size: 10px;">MCP</a> <a href="/tags/Memory/" style="font-size: 10px;">Memory</a> <a href="/tags/Python/" style="font-size: 17.5px;">Python</a> <a href="/tags/RAG/" style="font-size: 10px;">RAG</a> <a href="/tags/RxJava/" style="font-size: 10px;">RxJava</a> <a href="/tags/Vim/" style="font-size: 10px;">Vim</a> <a href="/tags/data-binding/" style="font-size: 10px;">data-binding</a> <a href="/tags/git/" style="font-size: 10px;">git</a> <a href="/tags/gradle/" style="font-size: 10px;">gradle</a> <a href="/tags/%E7%AC%94%E8%AE%B0/" style="font-size: 12.5px;">笔记</a>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">归档</h3>
+    <div class="widget">
+      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/12/">十二月 2026</a><span class="archive-list-count">4</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2016/02/">二月 2016</a><span class="archive-list-count">1</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2016/01/">一月 2016</a><span class="archive-list-count">1</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2015/12/">十二月 2015</a><span class="archive-list-count">3</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2015/11/">十一月 2015</a><span class="archive-list-count">2</span></li></ul>
+    </div>
+  </div>
+
+  
+    
+  <div class="widget-wrap widget-list">
+    <h3 class="widget-title">链接</h3>
+    <div class="widget">
+      <ul>
+        
+          <li>
+            <a target="_blank" rel="noopener" href="http://tankcong.com/">聪记的博客</a>
+          </li>
+        
+          <li>
+            <a target="_blank" rel="noopener" href="http://siliwensong.com/">斯蒂文Siliwensong</a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+
+
+  
+  <div id="toTop" class="fa fa-chevron-up"></div>
+</aside>
+      
+    </div>
+    <footer id="footer">
+  
+  <div class="outer">
+    <div id="footer-info" class="inner">
+      &copy; 2015 - 2026 Vincent Zuo<br>
+      Powered by <a href="http://hexo.io/" target="_blank">Hexo</a>. Theme by <a target="_blank" rel="noopener" href="http://github.com/ppoffice">PPOffice</a>
+    </div>
+  </div>
+</footer>
+    
+
+
+
+ <script src="https://cdn.jsdelivr.net/npm/jquery@2.1.4/dist/jquery.min.js"></script>
+
+
+
+
+  
+<link rel="stylesheet" href="/fancybox/jquery.fancybox.css">
+
+  
+<script src="/fancybox/jquery.fancybox.pack.js"></script>
+
+
+
+
+<script src="/js/script.js"></script>
+
+
+  </div>
+</body>
+</html>
